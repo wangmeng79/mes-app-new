@@ -15,7 +15,9 @@ import type { MenuProps } from "antd";
 import {
   AppstoreOutlined,
   AuditOutlined,
+  BarChartOutlined,
   BarcodeOutlined,
+  ClockCircleOutlined,
   DownOutlined,
   FileTextOutlined,
   HomeOutlined,
@@ -27,6 +29,7 @@ import {
   SafetyOutlined,
   TagsOutlined,
   TeamOutlined,
+  UnorderedListOutlined,
   UserOutlined
 } from "@ant-design/icons";
 
@@ -45,6 +48,8 @@ interface MenuMatch {
   path: MenuItem[];
 }
 
+// ----------------------------------------------------------------------
+
 const NAV_CONFIG: MenuProps["items"] = [
   {
     key: "/home",
@@ -62,6 +67,11 @@ const NAV_CONFIG: MenuProps["items"] = [
     label: "标签管理"
   },
   {
+    key: "/inventory-counting",
+    icon: <AuditOutlined />,
+    label: "库存盘点"
+  },
+  {
     key: "/serial-number",
     icon: <BarcodeOutlined />,
     label: "序列号管理"
@@ -75,6 +85,23 @@ const NAV_CONFIG: MenuProps["items"] = [
     key: "/inventory/transaction-orders",
     icon: <FileTextOutlined />,
     label: "交易单据"
+  },
+  {
+    key: "/work-sheets",
+    icon: <ClockCircleOutlined />,
+    label: "工时管理",
+    children: [
+      {
+        key: "/work-sheets",
+        icon: <UnorderedListOutlined />,
+        label: "工时记录"
+      },
+      {
+        key: "/work-sheet-summary",
+        icon: <BarChartOutlined />,
+        label: "工时汇总"
+      }
+    ]
   },
   {
     type: "divider"
@@ -107,6 +134,7 @@ const NAV_CONFIG: MenuProps["items"] = [
     ]
   }
 ];
+
 
 // ==================== 菜单辅助方法 ====================
 

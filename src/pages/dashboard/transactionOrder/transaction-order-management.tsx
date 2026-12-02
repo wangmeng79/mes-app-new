@@ -35,7 +35,7 @@ import type {
   ITransactionOrderQuery
 } from "src/types/transaction-order";
 
-import TransactionOrderDetail from "./TransactionOrderDetail";
+import TransactionOrderDetailModal from "src/components/transaction-order/transaction-order-detail-modal";
 
 // ----------------------------------------------------------------------
 
@@ -43,6 +43,17 @@ const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
 
 const DEFAULT_PAGE_SIZE = 10;
+
+// ----------------------------------------------------------------------
+
+const createEmptyFilters = (): ITransactionOrderQuery => ({
+  OrgCode: undefined,
+  DocNo: undefined,
+  ItemCode: undefined,
+  SN: undefined,
+  StartDate: undefined,
+  EndDate: undefined
+});
 
 // ----------------------------------------------------------------------
 
@@ -54,15 +65,16 @@ export default function TransactionOrderManagement() {
   const [orders, setOrders] = useState<ITransactionOrderItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // 查询条件
-  const [filters, setFilters] = useState<ITransactionOrderQuery>({
-    OrgCode: undefined,
-    DocNo: undefined,
-    ItemCode: undefined,
-    SN: undefined,
-    StartDate: undefined,
-    EndDate: undefined
-  });
+  // 用户正在编辑的查询条件
+  const [filters, setFilters] =
+    useState<ITransactionOrderQuery>(createEmptyFilters);
+
+  // 已提交的查询条件
+  const [queryFilters, setQueryFilters] =
+    useState<ITransactionOrderQuery>(createEmptyFilters);
+
+  // 查询触发标识，用于支持相同条件重复查询
+  const [searchKey, setSearchKey] = useState(0);
 
   // 分页
   const [pageIndex, setPageIndex] = useState(1);
@@ -82,7 +94,7 @@ export default function TransactionOrderManagement() {
 
     try {
       const result = await getTransactionOrders({
-        ...filters,
+        ...queryFilters,
         PageIndex: pageIndex,
         PageSize: pageSize
       });
@@ -91,45 +103,69 @@ export default function TransactionOrderManagement() {
         throw new Error(result.Message || "查询交易单据失败");
       }
 
-      setOrders(result.TransactionOrders);
-      setTotal(result.TotalCount);
+      setOrders(result.TransactionOrders || []);
+      setTotal(result.TotalCount || 0);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
-  }, [filters, pageIndex, pageSize]);
+  }, [queryFilters, pageIndex, pageSize]);
+
+  // ----------------------------------------------------------------------
+  // 自动查询
+  // ----------------------------------------------------------------------
 
   useEffect(() => {
-    const timer = window.setTimeout(fetchOrders, 300);
+    const timer = window.setTimeout(() => {
+      void fetchOrders();
+    }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [fetchOrders]);
+  }, [fetchOrders, searchKey]);
 
   // ----------------------------------------------------------------------
   // 搜索
   // ----------------------------------------------------------------------
 
   const handleSearch = () => {
+    // 提交当前输入的查询条件
+    setQueryFilters({ ...filters });
+
+    // 查询条件改变，始终从第一页开始
     setPageIndex(1);
 
-    // 如果已经是第一页，手动触发查询
-    if (pageIndex === 1) {
-      void fetchOrders();
-    }
+    // 触发查询，支持相同条件重复查询
+    setSearchKey((prev) => prev + 1);
   };
 
-  const handleReset = () => {
-    setFilters({
-      OrgCode: undefined,
-      DocNo: undefined,
-      ItemCode: undefined,
-      SN: undefined,
-      StartDate: undefined,
-      EndDate: undefined
-    });
+  // ----------------------------------------------------------------------
+  // 重置
+  // ----------------------------------------------------------------------
 
+  const handleReset = () => {
+    const emptyFilters = createEmptyFilters();
+
+    // 清空输入条件
+    setFilters(emptyFilters);
+
+    // 清空已提交条件
+    setQueryFilters(emptyFilters);
+
+    // 回到第一页
     setPageIndex(1);
+
+    // 触发查询
+    setSearchKey((prev) => prev + 1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 刷新
+  // ----------------------------------------------------------------------
+
+  const handleRefresh = () => {
+    // 保留当前查询条件和页码
+    setSearchKey((prev) => prev + 1);
   };
 
   // ----------------------------------------------------------------------
@@ -137,8 +173,17 @@ export default function TransactionOrderManagement() {
   // ----------------------------------------------------------------------
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
-    setPageIndex(pagination.current || 1);
-    setPageSize(pagination.pageSize || DEFAULT_PAGE_SIZE);
+    const nextPageSize = pagination.pageSize || DEFAULT_PAGE_SIZE;
+    const nextPageIndex = pagination.current || 1;
+
+    // 修改每页条数时回到第一页
+    if (nextPageSize !== pageSize) {
+      setPageIndex(1);
+    } else {
+      setPageIndex(nextPageIndex);
+    }
+
+    setPageSize(nextPageSize);
   };
 
   // ----------------------------------------------------------------------
@@ -331,7 +376,7 @@ export default function TransactionOrderManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchOrders}
+            onClick={handleRefresh}
           >
             刷新
           </Button>
@@ -359,6 +404,7 @@ export default function TransactionOrderManagement() {
                     OrgCode: e.target.value || undefined
                   }))
                 }
+                onPressEnter={handleSearch}
               />
             </Col>
 
@@ -373,6 +419,7 @@ export default function TransactionOrderManagement() {
                     DocNo: e.target.value || undefined
                   }))
                 }
+                onPressEnter={handleSearch}
               />
             </Col>
 
@@ -387,6 +434,7 @@ export default function TransactionOrderManagement() {
                     ItemCode: e.target.value || undefined
                   }))
                 }
+                onPressEnter={handleSearch}
               />
             </Col>
 
@@ -401,6 +449,7 @@ export default function TransactionOrderManagement() {
                     SN: e.target.value || undefined
                   }))
                 }
+                onPressEnter={handleSearch}
               />
             </Col>
 
@@ -470,7 +519,7 @@ export default function TransactionOrderManagement() {
       </Card>
 
       {/* 交易单据详情弹窗 */}
-      <TransactionOrderDetail
+      <TransactionOrderDetailModal
         open={detailOpen}
         orderId={selectedOrderId}
         onClose={handleCloseDetail}

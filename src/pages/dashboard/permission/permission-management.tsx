@@ -44,7 +44,7 @@ import type {
   UpdatePermissionDto
 } from "src/types/permission";
 
-import PermissionFormModal from "src/components/permission/PermissionFormModal";
+import PermissionFormModal from "src/components/permission/permission-form-modal";
 
 // ----------------------------------------------------------------------
 

@@ -57,7 +57,17 @@ export const endpoints = {
   },
   labels: {
     root: "/api/labels",
-    detail: (id: number) => `/api/labels/${id}`,  
+    detail: (id: number) => `/api/labels/${id}`
+  },
+
+  inventoryCountings: {
+    root: "/api/InventoryCounting",
+    detail: (id: number) => `/api/InventoryCounting/${id}`,
+    approve: (id: number) => `/api/InventoryCounting/${id}/approve`
+  },
+  workSheets: {
+    root: "/api/worksheet",
+    summary: "/api/worksheet/summary"
   }
 };
 

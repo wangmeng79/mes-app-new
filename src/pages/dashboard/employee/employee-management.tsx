@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { useNavigate } from "react-router-dom";
-
 import {
   Button,
   Card,
@@ -25,7 +23,6 @@ import {
   ApartmentOutlined,
   DeleteOutlined,
   EditOutlined,
-  EyeOutlined,
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
@@ -57,8 +54,6 @@ const DEFAULT_PAGE_SIZE = 10;
 // ----------------------------------------------------------------------
 
 export default function EmployeeManagement() {
-  const navigate = useNavigate();
-
   const [form] = Form.useForm<CreateEmployeeDto>();
 
   // 员工列表
@@ -335,15 +330,6 @@ export default function EmployeeManagement() {
       align: "right",
       render: (_, record) => (
         <Space size={0}>
-          <Button
-            type="text"
-            size="small"
-            icon={<EyeOutlined />}
-            onClick={() => navigate(`/system/employees/${record.Id}`)}
-          >
-            详情
-          </Button>
-
           <Button
             type="text"
             size="small"

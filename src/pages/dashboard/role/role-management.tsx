@@ -11,6 +11,7 @@ import {
   Row,
   Space,
   Table,
+  Tag,
   Typography,
   message
 } from "antd";
@@ -19,30 +20,22 @@ import type { TableColumnsType, TablePaginationConfig } from "antd";
 
 import {
   DeleteOutlined,
-  EyeOutlined,
-  KeyOutlined,
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
-  UserOutlined
+  SafetyOutlined,
+  EyeOutlined
 } from "@ant-design/icons";
 
-import {
-  getUsers,
-  createUser,
-  deleteUser,
-  resetUserPassword
-} from "src/api/user";
+import { getRoles, createRole, deleteRole } from "src/api/role";
 
 import { getErrorMessage } from "src/lib/error";
 
-import type { IUserItem } from "src/types/user";
+import type { IRoleItem } from "src/types/role";
 
-import CreateUserModal from "src/components/user/CreateUserModal";
-import type { CreateUserForm } from "src/components/user/CreateUserModal";
+import RoleFormModal from "src/components/role/role-form-modal";
 
-import ResetPasswordModal from "src/components/user/ResetPasswordModal";
-import type { ResetPasswordForm } from "src/components/user/ResetPasswordModal";
+import type { CreateRoleForm } from "src/components/role/role-form-modal";
 
 // ----------------------------------------------------------------------
 
@@ -52,14 +45,15 @@ const DEFAULT_PAGE_SIZE = 10;
 
 // ----------------------------------------------------------------------
 
-export default function UserManagement() {
+export default function RoleManagement() {
   const navigate = useNavigate();
 
   // ----------------------------------------------------------------------
   // State
   // ----------------------------------------------------------------------
 
-  const [users, setUsers] = useState<IUserItem[]>([]);
+  const [roles, setRoles] = useState<IRoleItem[]>([]);
+
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -71,26 +65,24 @@ export default function UserManagement() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [total, setTotal] = useState(0);
 
-  // 弹窗
+  // 新建角色弹窗
   const [createOpen, setCreateOpen] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
-  const [resetUser, setResetUser] = useState<IUserItem | null>(null);
 
   // ----------------------------------------------------------------------
-  // 查询用户
+  // 查询角色
   // ----------------------------------------------------------------------
 
-  const fetchUsers = useCallback(async () => {
+  const fetchRoles = useCallback(async () => {
     setLoading(true);
 
     try {
-      const result = await getUsers({
+      const result = await getRoles({
         pageIndex,
         pageSize,
         keyword: keyword.trim() || undefined
       });
 
-      setUsers(result.Items);
+      setRoles(result.Items);
       setTotal(result.TotalCount);
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -100,29 +92,42 @@ export default function UserManagement() {
   }, [pageIndex, pageSize, keyword]);
 
   useEffect(() => {
-    const timer = window.setTimeout(fetchUsers, 300);
+    const timer = window.setTimeout(fetchRoles, 300);
 
     return () => window.clearTimeout(timer);
-  }, [fetchUsers]);
+  }, [fetchRoles]);
 
   // ----------------------------------------------------------------------
-  // 新建用户
+  // 新建角色
   // ----------------------------------------------------------------------
 
-  const handleCreate = async (values: CreateUserForm) => {
+  const openCreateModal = () => {
+    setCreateOpen(true);
+  };
+
+  // ----------------------------------------------------------------------
+  // 提交新建角色
+  // ----------------------------------------------------------------------
+
+  const handleCreate = async (values: CreateRoleForm) => {
     setSubmitting(true);
 
     try {
-      await createUser({
-        UserName: values.UserName,
-        DisplayName: values.DisplayName,
-        Password: values.Password
+      await createRole({
+        Name: values.Name.trim(),
+        Description: values.Description?.trim() || ""
       });
 
-      message.success("用户创建成功");
+      message.success("角色创建成功");
 
       setCreateOpen(false);
-      await fetchUsers();
+
+      // 创建成功后返回第一页
+      if (pageIndex !== 1) {
+        setPageIndex(1);
+      } else {
+        await fetchRoles();
+      }
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
@@ -131,54 +136,29 @@ export default function UserManagement() {
   };
 
   // ----------------------------------------------------------------------
-  // 重置密码
+  // 关闭弹窗
   // ----------------------------------------------------------------------
 
-  const openResetModal = (record: IUserItem) => {
-    setResetUser(record);
-    setResetOpen(true);
-  };
+  const handleModalCancel = () => {
+    if (submitting) return;
 
-  const handleResetPassword = async (values: ResetPasswordForm) => {
-    if (!resetUser) return;
-
-    setSubmitting(true);
-
-    try {
-      await resetUserPassword(resetUser.Id, {
-        NewPassword: values.NewPassword
-      });
-
-      message.success("密码重置成功");
-
-      setResetOpen(false);
-      setResetUser(null);
-    } catch (error) {
-      message.error(getErrorMessage(error));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleCancelReset = () => {
-    setResetOpen(false);
-    setResetUser(null);
+    setCreateOpen(false);
   };
 
   // ----------------------------------------------------------------------
-  // 删除用户
+  // 删除角色
   // ----------------------------------------------------------------------
 
   const handleDelete = async (id: string) => {
     try {
-      await deleteUser(id);
+      await deleteRole(id);
 
-      message.success("用户已删除");
+      message.success("角色已删除");
 
-      if (users.length === 1 && pageIndex > 1) {
+      if (roles.length === 1 && pageIndex > 1) {
         setPageIndex((prev) => prev - 1);
       } else {
-        await fetchUsers();
+        await fetchRoles();
       }
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -207,40 +187,50 @@ export default function UserManagement() {
   // 表格列
   // ----------------------------------------------------------------------
 
-  const columns: TableColumnsType<IUserItem> = [
+  const columns: TableColumnsType<IRoleItem> = [
     {
-      title: "用户名",
-      dataIndex: "UserName",
-      key: "UserName",
-      width: 320,
+      title: "角色名称",
+      dataIndex: "Name",
+      key: "Name",
+      width: 420,
       render: (value: string) => (
         <Space size={10}>
           <div
             style={{
-              width: 42,
-              height: 42,
-              borderRadius: 10,
+              width: 32,
+              height: 32,
+              borderRadius: 8,
               background: "#e6f4ff",
               color: "#1677ff",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 21
+              fontSize: 15
             }}
           >
-            <UserOutlined />
+            <SafetyOutlined />
           </div>
 
           <Text strong>{value}</Text>
+
+          {value.toLowerCase() === "admin" && (
+            <Tag color="gold" bordered={false}>
+              系统内置
+            </Tag>
+          )}
         </Space>
       )
     },
     {
-      title: "友好名称",
-      dataIndex: "DisplayName",
-      key: "DisplayName",
-      render: (value: string) =>
-        value ? <Text>{value}</Text> : <Text type="secondary">暂无名称</Text>
+      title: "角色描述",
+      dataIndex: "Description",
+      key: "Description",
+      render: (value: string | undefined) =>
+        value ? (
+          <Text type="secondary">{value}</Text>
+        ) : (
+          <Text type="secondary">暂无描述</Text>
+        )
     },
     {
       title: "操作",
@@ -253,29 +243,26 @@ export default function UserManagement() {
             type="text"
             size="small"
             icon={<EyeOutlined />}
-            onClick={() => navigate(`/system/users/${record.Id}`)}
+            onClick={() => navigate(`/system/roles/${record.Id}`)}
           >
             详情
           </Button>
 
-          <Button
-            type="text"
-            size="small"
-            icon={<KeyOutlined />}
-            onClick={() => openResetModal(record)}
-          >
-            重置密码
-          </Button>
-
           <Popconfirm
-            title="确认删除该用户？"
+            title="确认删除该角色？"
             description="删除后将无法恢复。"
             onConfirm={() => handleDelete(record.Id)}
             okText="确定"
             cancelText="取消"
             okButtonProps={{ danger: true }}
           >
-            <Button type="text" size="small" danger icon={<DeleteOutlined />}>
+            <Button
+              type="text"
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              disabled={record.Name.toLowerCase() === "admin"}
+            >
               删除
             </Button>
           </Popconfirm>
@@ -315,16 +302,16 @@ export default function UserManagement() {
               fontSize: 21
             }}
           >
-            <UserOutlined />
+            <SafetyOutlined />
           </div>
 
           <div>
             <Title level={4} style={{ margin: 0 }}>
-              用户管理
+              角色管理
             </Title>
 
             <Text type="secondary" style={{ fontSize: 13 }}>
-              管理系统用户账号、基本信息及登录凭证
+              管理系统角色及其访问权限
             </Text>
           </div>
         </Space>
@@ -332,13 +319,13 @@ export default function UserManagement() {
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={() => setCreateOpen(true)}
+          onClick={openCreateModal}
         >
-          新建用户
+          新建角色
         </Button>
       </div>
 
-      {/* 用户列表 */}
+      {/* 角色列表 */}
       <Card
         variant="borderless"
         styles={{
@@ -359,7 +346,7 @@ export default function UserManagement() {
           }}
         >
           <Title level={5} style={{ margin: 0 }}>
-            用户列表
+            角色列表
           </Title>
 
           <Button
@@ -367,7 +354,7 @@ export default function UserManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchUsers}
+            onClick={fetchRoles}
           >
             刷新
           </Button>
@@ -388,7 +375,7 @@ export default function UserManagement() {
               <Input
                 allowClear
                 prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
-                placeholder="搜索用户名或姓名"
+                placeholder="搜索角色名称"
                 value={keyword}
                 onChange={(e) => {
                   setKeyword(e.target.value);
@@ -402,7 +389,7 @@ export default function UserManagement() {
                 <Button
                   type="primary"
                   icon={<SearchOutlined />}
-                  onClick={fetchUsers}
+                  onClick={fetchRoles}
                 >
                   查询
                 </Button>
@@ -415,12 +402,13 @@ export default function UserManagement() {
           </Row>
         </div>
 
-        {/* 用户表格 */}
-        <Table<IUserItem>
+        {/* 表格 */}
+        <Table<IRoleItem>
           rowKey="Id"
           columns={columns}
-          dataSource={users}
+          dataSource={roles}
           loading={loading}
+          scroll={{ x: 800 }}
           onChange={handleTableChange}
           pagination={{
             current: pageIndex,
@@ -432,26 +420,17 @@ export default function UserManagement() {
             showQuickJumper: true
           }}
           locale={{
-            emptyText: <Empty description="暂无用户数据" />
+            emptyText: <Empty description="暂无角色数据" />
           }}
         />
       </Card>
 
-      {/* 新建用户 */}
-      <CreateUserModal
+      {/* 新建角色弹窗 */}
+      <RoleFormModal
         open={createOpen}
         loading={submitting}
-        onCancel={() => setCreateOpen(false)}
+        onCancel={handleModalCancel}
         onSubmit={handleCreate}
-      />
-
-      {/* 重置密码 */}
-      <ResetPasswordModal
-        open={resetOpen}
-        loading={submitting}
-        user={resetUser}
-        onCancel={handleCancelReset}
-        onSubmit={handleResetPassword}
       />
     </div>
   );

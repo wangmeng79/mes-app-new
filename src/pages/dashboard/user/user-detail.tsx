@@ -13,7 +13,6 @@ import {
 } from "antd";
 
 import {
-
   ApartmentOutlined,
   IdcardOutlined,
   ShopOutlined,
@@ -46,16 +45,16 @@ import type { Organization } from "src/types/organization";
 
 import { getErrorMessage } from "src/lib/error";
 
-import UserBasicInfo from "src/components/user/detail/UserBasicInfo";
-import type { UserInfoForm } from "src/components/user/detail/UserBasicInfo";
+import UserBasicInfo from "src/components/user/detail/user-basic-info";
+import type { UserInfoForm } from "src/components/user/detail/user-basic-info";
 
-import UserRoleSection from "src/components/user/detail/UserRoleSection";
+import UserRoleSection from "src/components/user/detail/user-role-section";
 
-import UserOrganizationSection from "src/components/user/detail/UserOrganizationSection";
+import UserOrganizationSection from "src/components/user/detail/user-organization-section";
 
-import UserSupplierSection from "src/components/user/detail/UserSupplierSection";
-import type { SupplierForm } from "src/components/user/detail/UserSupplierSection";
-import DetailPageLayout from "src/layouts/DetailPageLayout";
+import UserSupplierSection from "src/components/user/detail/user-supplier-section";
+import type { SupplierForm } from "src/components/user/detail/user-supplier-section";
+import DetailPageLayout from "src/layouts/detail-page-layout";
 
 const { Text, Title } = Typography;
 

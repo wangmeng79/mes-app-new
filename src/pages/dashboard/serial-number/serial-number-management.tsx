@@ -329,13 +329,9 @@ export default function SerialNumberManagement() {
             marginBottom: 20
           }}
         >
-          <Space align="center">
-            <Title level={5} style={{ margin: 0 }}>
-              序列号列表
-            </Title>
-
-            <Text type="secondary">共 {total} 条</Text>
-          </Space>
+          <Title level={5} style={{ margin: 0 }}>
+            序列号列表
+          </Title>
 
           <Button
             type="text"

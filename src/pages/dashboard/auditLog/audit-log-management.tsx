@@ -35,7 +35,7 @@ import type { IAuditLogListItem, IAuditLogQuery } from "src/types/auditLog";
 
 import { getErrorMessage } from "src/lib/error";
 
-import AuditLogDetailModal from "src/components/auditLog/AuditLogDetailModal";
+import AuditLogDetailModal from "src/components/auditLog/audit-log-detail-modal";
 
 // ----------------------------------------------------------------------
 
@@ -189,9 +189,9 @@ export default function AuditLogManagement() {
       )
     },
     {
-      title: "控制器",
-      dataIndex: "Controller",
-      key: "Controller",
+      title: "客户端 IP",
+      dataIndex: "ClientIpAddress",
+      key: "ClientIpAddress",
       width: 130,
       render: (value: string) => value || "-"
     },

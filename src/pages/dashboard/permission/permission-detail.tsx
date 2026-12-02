@@ -38,10 +38,10 @@ import type {
 
 import type { IRoleItem } from "src/types/role";
 
-import PermissionBasicInfo from "src/components/permission/detail/PermissionBasicInfo";
+import PermissionBasicInfo from "src/components/permission/detail/permission-basic-info";
 
-import PermissionRoleSection from "src/components/permission/detail/PermissionRoleSection";
-import DetailPageLayout from "src/layouts/DetailPageLayout";
+import PermissionRoleSection from "src/components/permission/detail/permission-role-section";
+import DetailPageLayout from "src/layouts/detail-page-layout";
 
 // ----------------------------------------------------------------------
 

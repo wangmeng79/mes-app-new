@@ -11,9 +11,12 @@ import {
   useLocation
 } from "react-router-dom";
 
-import { MainLayout } from "./layouts/MainLayout";
+import { MainLayout } from "./layouts/main-layout";
 import { AuthGuard } from "./auth/guard/auth-guard";
 import { AuthProvider } from "./auth/context/auth-provider";
+
+import WorkSheetManagement from "./pages/dashboard/work-sheet/work-sheet-management";
+import WorkSheetSummary from "./pages/dashboard/work-sheet/work-sheet-summary";
 
 // ----------------------------------------------------------------------
 // 路由页面懒加载
@@ -24,55 +27,61 @@ const SignInPage = lazy(() => import("src/pages/auth/SigninPage"));
 
 // 人员管理
 const UserManagement = lazy(
-  () => import("./pages/dashboard/user/UserManagement")
+  () => import("./pages/dashboard/user/user-management")
 );
 
-const UserDetail = lazy(() => import("./pages/dashboard/user/UserDetail"));
+const UserDetail = lazy(() => import("./pages/dashboard/user/user-detail"));
 
 // 角色管理
 const RoleManagement = lazy(
-  () => import("./pages/dashboard/role/RoleManagement")
+  () => import("./pages/dashboard/role/role-management")
 );
 
-const RoleDetail = lazy(() => import("./pages/dashboard/role/RoleDetail"));
+const RoleDetail = lazy(() => import("./pages/dashboard/role/role-detail"));
 
 // 权限管理
 const PermissionManagement = lazy(
-  () => import("./pages/dashboard/permission/PermissionManagement")
+  () => import("./pages/dashboard/permission/permission-management")
 );
 
 const PermissionDetail = lazy(
-  () => import("./pages/dashboard/permission/PermissionDetail")
+  () => import("./pages/dashboard/permission/permission-detail")
 );
 
 // 审计日志
 const AuditLogManagement = lazy(
-  () => import("./pages/dashboard/auditLog/AuditLogManagement")
+  () => import("./pages/dashboard/auditLog/audit-log-management")
 );
 
 // 交易订单
 const TransactionOrderManagement = lazy(
-  () => import("./pages/dashboard/transactionOrder/TransactionOrderManagement")
+  () =>
+    import("./pages/dashboard/transactionOrder/transaction-order-management")
 );
 
 // 序列号
 const SerialNumberManagement = lazy(
-  () => import("./pages/dashboard/serial-number/SerialNumberManagement")
+  () => import("./pages/dashboard/serial-number/serial-number-management")
 );
 
 // 员工
 const EmployeeManagement = lazy(
-  () => import("./pages/dashboard/employee/EmployeeManagement")
+  () => import("./pages/dashboard/employee/employee-management")
 );
 
 // 库位
 const LocationManagement = lazy(
-  () => import("./pages/dashboard/location/LocationManagement")
+  () => import("./pages/dashboard/location/location-management")
 );
 
 // 标签
 const LabelManagement = lazy(
   () => import("./pages/dashboard/label/label-management")
+);
+
+const InventoryCountingManagement = lazy(
+  () =>
+    import("src/pages/dashboard/inventory-counting/inventory-counting-management")
 );
 
 // ----------------------------------------------------------------------
@@ -137,27 +146,22 @@ function App() {
 
                   <Route path="label" element={<LabelManagement />} />
 
-                  {/* 事件管理 */}
                   <Route
-                    path="events/local"
-                    element={<PagePlaceholder title="本地事件" />}
+                    path="inventory-counting"
+                    element={<InventoryCountingManagement />}
                   />
 
+                  <Route path="work-sheets" element={<WorkSheetManagement />} />
+
                   <Route
-                    path="events/others"
-                    element={<PagePlaceholder title="其他事件" />}
+                    path="work-sheet-summary"
+                    element={<WorkSheetSummary />}
                   />
 
                   {/* 序列号 */}
                   <Route
                     path="serial-number"
                     element={<SerialNumberManagement />}
-                  />
-
-                  {/* 历史记录 */}
-                  <Route
-                    path="history"
-                    element={<PagePlaceholder title="历史记录" />}
                   />
 
                   {/* 系统管理 */}

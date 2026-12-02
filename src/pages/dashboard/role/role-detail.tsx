@@ -39,13 +39,13 @@ import type { IPermissionItem } from "src/types/permission";
 
 import type { IUserItem } from "src/types/user";
 
-import RoleBasicInfo from "src/components/role/detail/RoleBasicInfo";
-import type { RoleInfoForm } from "src/components/role/detail/RoleBasicInfo";
+import RoleBasicInfo from "src/components/role/detail/role-basic-info";
+import type { RoleInfoForm } from "src/components/role/detail/role-basic-info";
 
-import RolePermissionSection from "src/components/role/detail/RolePermissionSection";
+import RolePermissionSection from "src/components/role/detail/role-permission-section";
 
-import RoleUserSection from "src/components/role/detail/RoleUserSection";
-import DetailPageLayout from "src/layouts/DetailPageLayout";
+import RoleUserSection from "src/components/role/detail/role-user-section";
+import DetailPageLayout from "src/layouts/detail-page-layout";
 
 const { Title, Text } = Typography;
 

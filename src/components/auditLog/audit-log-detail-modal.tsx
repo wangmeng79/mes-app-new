@@ -85,11 +85,7 @@ export default function AuditLogDetailModal({
 
               <Descriptions.Item label="客户端 IP">
                 {detail.ClientIpAddress || "-"}
-              </Descriptions.Item>
-
-              <Descriptions.Item label="控制器">
-                {detail.Controller || "-"}
-              </Descriptions.Item>
+              </Descriptions.Item>            
 
               <Descriptions.Item label="业务模块">
                 {detail.Module || "-"}
