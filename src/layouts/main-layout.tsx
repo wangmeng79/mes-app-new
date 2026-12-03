@@ -13,23 +13,16 @@ import {
 import type { MenuProps } from "antd";
 
 import {
-  AppstoreOutlined,
-  AuditOutlined,
-  BarChartOutlined,
-  BarcodeOutlined,
-  ClockCircleOutlined,
+  AppstoreOutlined, 
+  DatabaseOutlined,
   DownOutlined,
-  FileTextOutlined,
   HomeOutlined,
-  KeyOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   SafetyCertificateOutlined,
-  SafetyOutlined,
-  TagsOutlined,
-  TeamOutlined,
-  UnorderedListOutlined,
+
+  ToolOutlined,
   UserOutlined
 } from "@ant-design/icons";
 
@@ -48,93 +41,113 @@ interface MenuMatch {
   path: MenuItem[];
 }
 
-// ----------------------------------------------------------------------
-
-const NAV_CONFIG: MenuProps["items"] = [
+export const NAV_CONFIG: MenuProps["items"] = [
+  // 工作台
   {
     key: "/home",
     icon: <HomeOutlined />,
-    label: "首页"
+    label: "工作台"
   },
+
+  // 基础资料
   {
-    key: "/employee",
-    icon: <TeamOutlined />,
-    label: "员工管理"
-  },
-  {
-    key: "/label",
-    icon: <TagsOutlined />,
-    label: "标签管理"
-  },
-  {
-    key: "/inventory-counting",
-    icon: <AuditOutlined />,
-    label: "库存盘点"
-  },
-  {
-    key: "/serial-number",
-    icon: <BarcodeOutlined />,
-    label: "序列号管理"
-  },
-  {
-    key: "/locations",
-    icon: <AppstoreOutlined />,
-    label: "库位管理"
-  },
-  {
-    key: "/inventory/transaction-orders",
-    icon: <FileTextOutlined />,
-    label: "交易单据"
-  },
-  {
-    key: "/work-sheets",
-    icon: <ClockCircleOutlined />,
-    label: "工时管理",
+    key: "group-basic",
+    icon: <DatabaseOutlined />,
+    label: "基础资料",
     children: [
       {
-        key: "/work-sheets",
-        icon: <UnorderedListOutlined />,
-        label: "工时记录"
+        key: "/basic/employees",
+
+        label: "员工管理"
       },
       {
-        key: "/work-sheet-summary",
-        icon: <BarChartOutlined />,
+        key: "/basic/labels",
+
+        label: "标签管理"
+      },
+      {
+        key: "/basic/locations",
+
+        label: "库位管理"
+      }
+    ]
+  },
+
+  // 仓储管理
+  {
+    key: "group-warehouse",
+    icon: <AppstoreOutlined />,
+    label: "仓储管理",
+    children: [
+      {
+        key: "/warehouse/inventory-counting",
+
+        label: "库存盘点"
+      },
+      {
+        key: "/warehouse/serial-numbers",
+
+        label: "序列号管理"
+      },
+      {
+        key: "/warehouse/transaction-orders",
+
+        label: "交易单据"
+      }
+    ]
+  },
+
+  // 生产管理
+  {
+    key: "group-production",
+    icon: <ToolOutlined />,
+    label: "生产管理",
+    children: [
+      {
+        key: "/production/work-sheets",
+
+        label: "工时报工"
+      },
+      {
+        key: "/production/work-sheet-summary",
+
         label: "工时汇总"
       }
     ]
   },
+
   {
     type: "divider"
   },
+
+  // 系统管理
   {
-    key: "/system",
+    key: "group-system",
     icon: <SafetyCertificateOutlined />,
     label: "系统管理",
     children: [
       {
         key: "/system/users",
-        icon: <UserOutlined />,
+
         label: "用户管理"
       },
       {
         key: "/system/roles",
-        icon: <SafetyOutlined />,
+
         label: "角色管理"
       },
       {
         key: "/system/permissions",
-        icon: <KeyOutlined />,
+
         label: "权限管理"
       },
       {
         key: "/system/audit-logs",
-        icon: <AuditOutlined />,
         label: "审计日志"
       }
     ]
   }
 ];
-
 
 // ==================== 菜单辅助方法 ====================
 

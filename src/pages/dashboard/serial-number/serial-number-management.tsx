@@ -30,6 +30,7 @@ import type {
   GetSerialNumbersRequest
 } from "src/types/serial-number";
 import message from "antd/lib/message";
+import { renderBillTypeTag } from "src/constants/bill-type";
 
 // ----------------------------------------------------------------------
 
@@ -211,12 +212,27 @@ export default function SerialNumberManagement() {
       dataIndex: "SourceDocType",
       key: "SourceDocType",
       width: 120,
-      render: (value?: string) => value || "-"
+      align: "center",
+      render: (value: number) => renderBillTypeTag(value)
     },
     {
       title: "EAN",
       dataIndex: "EAN",
       key: "EAN",
+      width: 150,
+      render: (value?: string) => value || "-"
+    },
+    {
+      title: "当前组织",
+      dataIndex: "CurrentOrgCode",
+      key: "CurrentOrgCode",
+      width: 150,
+      render: (value?: string) => value || "-"
+    },
+    {
+      title: "当前仓库",
+      dataIndex: "CurrentWhsCode",
+      key: "CurrentWhsCode",
       width: 150,
       render: (value?: string) => value || "-"
     },

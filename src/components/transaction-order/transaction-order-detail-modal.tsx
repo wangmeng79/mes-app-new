@@ -386,7 +386,7 @@ export default function TransactionOrderDetailModal({
     },
     {
       key: "serialNumbers",
-      label: `盘点序列号 (${serialNumbers.length})`,
+      label: `序列号 (${serialNumbers.length})`,
       children: (
         <>
           <div

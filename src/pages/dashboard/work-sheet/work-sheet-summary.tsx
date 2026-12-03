@@ -393,7 +393,7 @@ export default function WorkSheetSummary() {
 
       {/* 汇总统计 */}
       <Row gutter={[16, 16]}>
-        <Col xs={24} sm={8}>
+        <Col xs={24} sm={6}>
           <Card variant="borderless">
             <Statistic
               title="员工人数"
@@ -404,7 +404,7 @@ export default function WorkSheetSummary() {
           </Card>
         </Col>
 
-        <Col xs={24} sm={8}>
+        <Col xs={24} sm={6}>
           <Card variant="borderless">
             <Statistic
               title="完成数量"
@@ -415,7 +415,7 @@ export default function WorkSheetSummary() {
           </Card>
         </Col>
 
-        <Col xs={24} sm={8}>
+        <Col xs={24} sm={6}>
           <Card variant="borderless">
             <Statistic
               title="总工时"
@@ -427,7 +427,7 @@ export default function WorkSheetSummary() {
           </Card>
         </Col>
 
-        <Col xs={24}>
+        <Col xs={24} sm={6}>
           <Card variant="borderless">
             <Statistic
               title="计件工资合计"

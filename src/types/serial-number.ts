@@ -11,6 +11,8 @@ export interface SerialNumberDto {
   Status: number;
   PackingDate?: string;
   PrintCount?: number;
+  CurrentOrgCode?: string;
+  CurrentWhsCode?: string;
 }
 
 /** 序列号分页查询参数 */

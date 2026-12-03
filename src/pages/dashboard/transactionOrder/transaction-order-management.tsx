@@ -10,7 +10,6 @@ import {
   Row,
   Space,
   Table,
-  Tag,
   Typography,
   message
 } from "antd";
@@ -36,6 +35,7 @@ import type {
 } from "src/types/transaction-order";
 
 import TransactionOrderDetailModal from "src/components/transaction-order/transaction-order-detail-modal";
+import { renderBillTypeTag } from "src/constants/bill-type";
 
 // ----------------------------------------------------------------------
 
@@ -230,9 +230,10 @@ export default function TransactionOrderManagement() {
       title: "单据类型",
       dataIndex: "DocType",
       key: "DocType",
-      width: 110,
-      render: (value: number) => <Tag color="blue">{value}</Tag>
-    },
+      width: 120,
+      align: "center",
+      render: (value: number) => renderBillTypeTag(value)
+    },    
     {
       title: "客户",
       key: "Customer",

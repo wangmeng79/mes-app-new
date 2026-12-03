@@ -282,7 +282,7 @@ export default function EmployeeManagement() {
       render: (value: string) => <Tag color="blue">{value}</Tag>
     },
     {
-      title: "员工编码",
+      title: "员工编号",
       dataIndex: "Code",
       key: "Code",
       width: 150,
@@ -473,7 +473,7 @@ export default function EmployeeManagement() {
             <Col xs={24} sm={12} lg={6}>
               <Input
                 allowClear
-                placeholder="员工编码"
+                placeholder="员工编号"
                 value={code}
                 onChange={(e) => {
                   setCode(e.target.value);
@@ -580,11 +580,11 @@ export default function EmployeeManagement() {
 
             <Col span={12}>
               <Form.Item
-                label="员工编码"
+                label="员工编号"
                 name="Code"
-                rules={[{ required: true, message: "请输入员工编码" }]}
+                rules={[{ required: true, message: "请输入员工编号" }]}
               >
-                <Input placeholder="请输入员工编码" />
+                <Input placeholder="请输入员工编号" />
               </Form.Item>
             </Col>
 
