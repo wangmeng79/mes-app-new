@@ -10,7 +10,8 @@ import {
   Space,
   Table,
   Tag,
-  Typography
+  Typography,
+  message
 } from "antd";
 
 import type { TableColumnsType, TablePaginationConfig } from "antd";
@@ -21,6 +22,8 @@ import {
   SearchOutlined
 } from "@ant-design/icons";
 
+import dayjs from "dayjs";
+
 import { getSerialNumbers } from "src/api/serial-number";
 
 import { getErrorMessage } from "src/lib/error";
@@ -29,7 +32,7 @@ import type {
   SerialNumberDto,
   GetSerialNumbersRequest
 } from "src/types/serial-number";
-import message from "antd/lib/message";
+
 import { renderBillTypeTag } from "src/constants/bill-type";
 
 // ----------------------------------------------------------------------
@@ -37,6 +40,8 @@ import { renderBillTypeTag } from "src/constants/bill-type";
 const { Title, Text } = Typography;
 
 const DEFAULT_PAGE_SIZE = 10;
+
+const DATE_FORMAT = "YYYY-MM-DD";
 
 // ----------------------------------------------------------------------
 // 查询条件
@@ -49,15 +54,15 @@ interface SerialNumberFilters {
   SourceDocNo: string;
 }
 
-const INITIAL_FILTERS: SerialNumberFilters = {
+const createEmptyFilters = (): SerialNumberFilters => ({
   ItemCode: "",
   ItemName: "",
   SN: "",
   SourceDocNo: ""
-};
+});
 
 // ----------------------------------------------------------------------
-// 状态
+// 序列号状态
 // ----------------------------------------------------------------------
 
 const SERIAL_NUMBER_STATUS: Record<number, { text: string; color: string }> = {
@@ -74,20 +79,31 @@ export default function SerialNumberManagement() {
   // ----------------------------------------------------------------------
 
   const [serialNumbers, setSerialNumbers] = useState<SerialNumberDto[]>([]);
-
   const [loading, setLoading] = useState(false);
 
-  // 查询表单
-  const [filters, setFilters] = useState<SerialNumberFilters>(INITIAL_FILTERS);
+  // 当前编辑的查询条件
+  const [filters, setFilters] =
+    useState<SerialNumberFilters>(createEmptyFilters);
 
   // 已提交的查询条件
   const [queryFilters, setQueryFilters] =
-    useState<SerialNumberFilters>(INITIAL_FILTERS);
+    useState<SerialNumberFilters>(createEmptyFilters);
+
+  // 查询触发标识，支持相同条件重复查询
+  const [searchKey, setSearchKey] = useState(0);
 
   // 分页
   const [pageIndex, setPageIndex] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [total, setTotal] = useState(0);
+
+  // ----------------------------------------------------------------------
+  // 是否存在有效查询条件
+  // ----------------------------------------------------------------------
+
+  const hasQueryConditions = Object.values(queryFilters).some(
+    (value) => value.trim() !== ""
+  );
 
   // ----------------------------------------------------------------------
   // 查询序列号
@@ -109,7 +125,7 @@ export default function SerialNumberManagement() {
       const result = await getSerialNumbers(params);
 
       setSerialNumbers(result.SerialNumbers || []);
-      setTotal(result.TotalCount);
+      setTotal(result.TotalCount || 0);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
@@ -117,9 +133,24 @@ export default function SerialNumberManagement() {
     }
   }, [pageIndex, pageSize, queryFilters]);
 
+  // ----------------------------------------------------------------------
+  // 自动查询
+  // 只有提交查询条件后才请求接口
+  // ----------------------------------------------------------------------
+
   useEffect(() => {
-    fetchSerialNumbers();
-  }, [fetchSerialNumbers]);
+    if (!hasQueryConditions) {
+      setSerialNumbers([]);
+      setTotal(0);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void fetchSerialNumbers();
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [fetchSerialNumbers, searchKey, hasQueryConditions]);
 
   // ----------------------------------------------------------------------
   // 修改查询条件
@@ -140,8 +171,26 @@ export default function SerialNumberManagement() {
   // ----------------------------------------------------------------------
 
   const handleSearch = () => {
+    const nextFilters: SerialNumberFilters = {
+      ItemCode: filters.ItemCode.trim(),
+      ItemName: filters.ItemName.trim(),
+      SN: filters.SN.trim(),
+      SourceDocNo: filters.SourceDocNo.trim()
+    };
+
+    const hasConditions = Object.values(nextFilters).some(
+      (value) => value !== ""
+    );
+
+    if (!hasConditions) {
+      message.warning("请至少填写一个查询条件");
+      return;
+    }
+
+    setFilters(nextFilters);
+    setQueryFilters(nextFilters);
     setPageIndex(1);
-    setQueryFilters({ ...filters });
+    setSearchKey((prev) => prev + 1);
   };
 
   // ----------------------------------------------------------------------
@@ -149,9 +198,31 @@ export default function SerialNumberManagement() {
   // ----------------------------------------------------------------------
 
   const handleReset = () => {
-    setFilters({ ...INITIAL_FILTERS });
-    setQueryFilters({ ...INITIAL_FILTERS });
+    const emptyFilters = createEmptyFilters();
+
+    setFilters(emptyFilters);
+    setQueryFilters(emptyFilters);
+
     setPageIndex(1);
+    setPageSize(DEFAULT_PAGE_SIZE);
+
+    setSearchKey((prev) => prev + 1);
+
+    setSerialNumbers([]);
+    setTotal(0);
+  };
+
+  // ----------------------------------------------------------------------
+  // 刷新
+  // ----------------------------------------------------------------------
+
+  const handleRefresh = () => {
+    if (!hasQueryConditions) {
+      message.warning("请先填写查询条件");
+      return;
+    }
+
+    setSearchKey((prev) => prev + 1);
   };
 
   // ----------------------------------------------------------------------
@@ -159,8 +230,16 @@ export default function SerialNumberManagement() {
   // ----------------------------------------------------------------------
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
-    setPageIndex(pagination.current || 1);
-    setPageSize(pagination.pageSize || DEFAULT_PAGE_SIZE);
+    const nextPageSize = pagination.pageSize || DEFAULT_PAGE_SIZE;
+    const nextPageIndex = pagination.current || 1;
+
+    if (nextPageSize !== pageSize) {
+      setPageIndex(1);
+    } else {
+      setPageIndex(nextPageIndex);
+    }
+
+    setPageSize(nextPageSize);
   };
 
   // ----------------------------------------------------------------------
@@ -262,11 +341,9 @@ export default function SerialNumberManagement() {
       render: (value?: string) => {
         if (!value) return "-";
 
-        const date = new Date(value);
+        const date = dayjs(value);
 
-        return Number.isNaN(date.getTime())
-          ? "-"
-          : date.toLocaleDateString("zh-CN");
+        return date.isValid() ? date.format(DATE_FORMAT) : "-";
       }
     },
     {
@@ -286,11 +363,12 @@ export default function SerialNumberManagement() {
   return (
     <div style={{ paddingBottom: 24 }}>
       {/* 页面标题 */}
+
       <div
         style={{
           display: "flex",
-          justifyContent: "space-between",
           alignItems: "center",
+          justifyContent: "space-between",
           flexWrap: "wrap",
           gap: 16,
           marginBottom: 24
@@ -319,13 +397,124 @@ export default function SerialNumberManagement() {
             </Title>
 
             <Text type="secondary" style={{ fontSize: 13 }}>
-              查询和管理产品序列号信息
+              查询和管理产品序列号及库存流转信息
             </Text>
           </div>
         </Space>
       </div>
 
+      {/* 查询条件 */}
+
+      <Card
+        title={
+          <Space>
+            <SearchOutlined />
+            <span>序列号查询</span>
+          </Space>
+        }
+        variant="borderless"
+        style={{ marginBottom: 20 }}
+      >
+        <Space orientation="vertical" size={18} style={{ width: "100%" }}>
+          {/* 第一行：基础查询条件 */}
+
+          <Row gutter={[16, 16]}>
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>产品编码</div>
+
+              <Input
+                allowClear
+                placeholder="请输入产品编码"
+                value={filters.ItemCode}
+                onChange={(event) =>
+                  handleFilterChange("ItemCode", event.target.value)
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>产品名称</div>
+
+              <Input
+                allowClear
+                placeholder="请输入产品名称"
+                value={filters.ItemName}
+                onChange={(event) =>
+                  handleFilterChange("ItemName", event.target.value)
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>产品序列号 SN</div>
+
+              <Input
+                allowClear
+                placeholder="请输入产品序列号"
+                value={filters.SN}
+                onChange={(event) =>
+                  handleFilterChange("SN", event.target.value)
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>来源单据编号</div>
+
+              <Input
+                allowClear
+                placeholder="请输入来源单据编号"
+                value={filters.SourceDocNo}
+                onChange={(event) =>
+                  handleFilterChange("SourceDocNo", event.target.value)
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
+          </Row>
+
+          {/* 第二行：操作按钮 */}
+
+          <Row gutter={[16, 12]} align="bottom">
+            <Col xs={24}>
+              <Space
+                wrap
+                style={{
+                  width: "100%",
+                  justifyContent: "flex-end"
+                }}
+              >
+                <Button
+                  type="primary"
+                  icon={<SearchOutlined />}
+                  onClick={handleSearch}
+                  loading={loading}
+                >
+                  查询
+                </Button>
+
+                <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                  重置
+                </Button>
+
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={handleRefresh}
+                  loading={loading}
+                >
+                  刷新
+                </Button>
+              </Space>
+            </Col>
+          </Row>
+        </Space>
+      </Card>
+
       {/* 序列号列表 */}
+
       <Card
         variant="borderless"
         styles={{
@@ -335,6 +524,7 @@ export default function SerialNumberManagement() {
         }}
       >
         {/* 列表标题 */}
+
         <div
           style={{
             display: "flex",
@@ -354,91 +544,21 @@ export default function SerialNumberManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchSerialNumbers}
+            onClick={handleRefresh}
           >
             刷新
           </Button>
         </div>
 
-        {/* 搜索区域 */}
-        <div
-          style={{
-            background: "#fafafa",
-            border: "1px solid #f0f0f0",
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 20
-          }}
-        >
-          <Row gutter={[12, 12]}>
-            <Col xs={24} sm={12} md={6}>
-              <Input
-                allowClear
-                placeholder="产品编码"
-                value={filters.ItemCode}
-                onChange={(e) => handleFilterChange("ItemCode", e.target.value)}
-                onPressEnter={handleSearch}
-              />
-            </Col>
+        {/* 序列号表格 */}
 
-            <Col xs={24} sm={12} md={6}>
-              <Input
-                allowClear
-                placeholder="产品名称"
-                value={filters.ItemName}
-                onChange={(e) => handleFilterChange("ItemName", e.target.value)}
-                onPressEnter={handleSearch}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} md={6}>
-              <Input
-                allowClear
-                placeholder="序列号"
-                value={filters.SN}
-                onChange={(e) => handleFilterChange("SN", e.target.value)}
-                onPressEnter={handleSearch}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} md={6}>
-              <Input
-                allowClear
-                placeholder="来源单号"
-                value={filters.SourceDocNo}
-                onChange={(e) =>
-                  handleFilterChange("SourceDocNo", e.target.value)
-                }
-                onPressEnter={handleSearch}
-              />
-            </Col>
-
-            <Col span={24}>
-              <Space>
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={handleSearch}
-                >
-                  查询
-                </Button>
-
-                <Button icon={<ReloadOutlined />} onClick={handleReset}>
-                  重置
-                </Button>
-              </Space>
-            </Col>
-          </Row>
-        </div>
-
-        {/* 表格 */}
         <Table<SerialNumberDto>
           rowKey="Id"
           columns={columns}
           dataSource={serialNumbers}
           loading={loading}
-          scroll={{ x: 1300 }}
           onChange={handleTableChange}
+          scroll={{ x: 1500 }}
           pagination={{
             current: pageIndex,
             pageSize,
@@ -449,7 +569,13 @@ export default function SerialNumberManagement() {
             showQuickJumper: true
           }}
           locale={{
-            emptyText: <Empty description="暂无序列号数据" />
+            emptyText: (
+              <Empty
+                description={
+                  hasQueryConditions ? "暂无序列号数据" : "请填写查询条件后查询"
+                }
+              />
+            )
           }}
         />
       </Card>

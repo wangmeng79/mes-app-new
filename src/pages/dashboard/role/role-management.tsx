@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -20,11 +21,11 @@ import type { TableColumnsType, TablePaginationConfig } from "antd";
 
 import {
   DeleteOutlined,
+  EyeOutlined,
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
-  SafetyOutlined,
-  EyeOutlined
+  SafetyOutlined
 } from "@ant-design/icons";
 
 import { getRoles, createRole, deleteRole } from "src/api/role";
@@ -44,6 +45,24 @@ const { Title, Text } = Typography;
 const DEFAULT_PAGE_SIZE = 10;
 
 // ----------------------------------------------------------------------
+// 查询条件
+// ----------------------------------------------------------------------
+
+type RoleFilters = {
+  Keyword: string;
+};
+
+const INITIAL_FILTERS: RoleFilters = {
+  Keyword: ""
+};
+
+// ----------------------------------------------------------------------
+// 系统内置角色判断
+// ----------------------------------------------------------------------
+
+const isSystemRole = (name?: string) => (name || "").toLowerCase() === "admin";
+
+// ----------------------------------------------------------------------
 
 export default function RoleManagement() {
   const navigate = useNavigate();
@@ -57,16 +76,40 @@ export default function RoleManagement() {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // 查询条件
-  const [keyword, setKeyword] = useState("");
+  // 查询条件：编辑中的条件
+  const [filters, setFilters] = useState<RoleFilters>({
+    ...INITIAL_FILTERS
+  });
+
+  // 查询条件：实际生效的条件
+  const [queryFilters, setQueryFilters] = useState<RoleFilters>({
+    ...INITIAL_FILTERS
+  });
 
   // 分页
   const [pageIndex, setPageIndex] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [total, setTotal] = useState(0);
 
+  // 刷新标识
+  const [refreshKey, setRefreshKey] = useState(0);
+
   // 新建角色弹窗
   const [createOpen, setCreateOpen] = useState(false);
+
+  // ----------------------------------------------------------------------
+  // 更新查询条件
+  // ----------------------------------------------------------------------
+
+  const updateFilter = <K extends keyof RoleFilters>(
+    key: K,
+    value: RoleFilters[K]
+  ) => {
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value
+    }));
+  };
 
   // ----------------------------------------------------------------------
   // 查询角色
@@ -79,23 +122,52 @@ export default function RoleManagement() {
       const result = await getRoles({
         pageIndex,
         pageSize,
-        keyword: keyword.trim() || undefined
+        keyword: queryFilters.Keyword.trim() || undefined
       });
 
-      setRoles(result.Items);
-      setTotal(result.TotalCount);
+      setRoles(result.Items || []);
+      setTotal(result.TotalCount || 0);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
-  }, [pageIndex, pageSize, keyword]);
+  }, [pageIndex, pageSize, queryFilters]);
+
+  // ----------------------------------------------------------------------
+  // 自动加载
+  // ----------------------------------------------------------------------
 
   useEffect(() => {
-    const timer = window.setTimeout(fetchRoles, 300);
+    void fetchRoles();
+  }, [fetchRoles, refreshKey]);
 
-    return () => window.clearTimeout(timer);
-  }, [fetchRoles]);
+  // ----------------------------------------------------------------------
+  // 查询
+  // ----------------------------------------------------------------------
+
+  const handleSearch = () => {
+    setQueryFilters({ ...filters });
+    setPageIndex(1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 重置
+  // ----------------------------------------------------------------------
+
+  const handleReset = () => {
+    setFilters({ ...INITIAL_FILTERS });
+    setQueryFilters({ ...INITIAL_FILTERS });
+    setPageIndex(1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 刷新
+  // ----------------------------------------------------------------------
+
+  const handleRefresh = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
 
   // ----------------------------------------------------------------------
   // 新建角色
@@ -122,12 +194,9 @@ export default function RoleManagement() {
 
       setCreateOpen(false);
 
-      // 创建成功后返回第一页
-      if (pageIndex !== 1) {
-        setPageIndex(1);
-      } else {
-        await fetchRoles();
-      }
+      // 创建成功后返回第一页并刷新
+      setPageIndex(1);
+      setRefreshKey((prev) => prev + 1);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
@@ -155,10 +224,11 @@ export default function RoleManagement() {
 
       message.success("角色已删除");
 
+      // 当前页只有一条数据且不是第一页，返回上一页
       if (roles.length === 1 && pageIndex > 1) {
         setPageIndex((prev) => prev - 1);
       } else {
-        await fetchRoles();
+        setRefreshKey((prev) => prev + 1);
       }
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -166,21 +236,19 @@ export default function RoleManagement() {
   };
 
   // ----------------------------------------------------------------------
-  // 搜索
-  // ----------------------------------------------------------------------
-
-  const resetFilters = () => {
-    setKeyword("");
-    setPageIndex(1);
-  };
-
-  // ----------------------------------------------------------------------
   // 分页
   // ----------------------------------------------------------------------
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
+    const nextPageSize = pagination.pageSize || DEFAULT_PAGE_SIZE;
+
+    if (nextPageSize !== pageSize) {
+      setPageSize(nextPageSize);
+      setPageIndex(1);
+      return;
+    }
+
     setPageIndex(pagination.current || 1);
-    setPageSize(pagination.pageSize || DEFAULT_PAGE_SIZE);
   };
 
   // ----------------------------------------------------------------------
@@ -192,20 +260,20 @@ export default function RoleManagement() {
       title: "角色名称",
       dataIndex: "Name",
       key: "Name",
-      width: 420,
+      width: 320,
       render: (value: string) => (
         <Space size={10}>
           <div
             style={{
-              width: 32,
-              height: 32,
+              width: 36,
+              height: 36,
               borderRadius: 8,
               background: "#e6f4ff",
               color: "#1677ff",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 15
+              fontSize: 17
             }}
           >
             <SafetyOutlined />
@@ -213,7 +281,7 @@ export default function RoleManagement() {
 
           <Text strong>{value}</Text>
 
-          {value.toLowerCase() === "admin" && (
+          {isSystemRole(value) && (
             <Tag color="gold" bordered={false}>
               系统内置
             </Tag>
@@ -261,7 +329,7 @@ export default function RoleManagement() {
               size="small"
               danger
               icon={<DeleteOutlined />}
-              disabled={record.Name.toLowerCase() === "admin"}
+              disabled={isSystemRole(record.Name)}
             >
               删除
             </Button>
@@ -277,7 +345,10 @@ export default function RoleManagement() {
 
   return (
     <div style={{ paddingBottom: 24 }}>
+      {/* ================================================================ */}
       {/* 页面标题 */}
+      {/* ================================================================ */}
+
       <div
         style={{
           display: "flex",
@@ -285,7 +356,7 @@ export default function RoleManagement() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: 16,
-          marginBottom: 24
+          marginBottom: 20
         }}
       >
         <Space align="center" size={12}>
@@ -325,7 +396,74 @@ export default function RoleManagement() {
         </Button>
       </div>
 
-      {/* 角色列表 */}
+      {/* ================================================================ */}
+      {/* 查询条件 Card */}
+      {/* ================================================================ */}
+
+      <Card
+        variant="borderless"
+        style={{ marginBottom: 16 }}
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
+      >
+        {/* 查询标题 */}
+
+        <div style={{ marginBottom: 20 }}>
+          <Space size={8}>
+            <SearchOutlined />
+
+            <Title level={5} style={{ margin: 0 }}>
+              角色查询
+            </Title>
+          </Space>
+        </div>
+
+        {/* 查询表单 */}
+
+        <Row gutter={[16, 16]} align="bottom">
+          <Col xs={24} sm={16} md={12} lg={8}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>角色名称</Text>
+            </div>
+
+            <Input
+              allowClear
+              prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
+              placeholder="请输入角色名称"
+              value={filters.Keyword}
+              onChange={(e) => updateFilter("Keyword", e.target.value)}
+              onPressEnter={handleSearch}
+            />
+          </Col>
+
+          <Col xs={24}>
+            <Row justify="end">
+              <Space>
+                <Button
+                  type="primary"
+                  icon={<SearchOutlined />}
+                  loading={loading}
+                  onClick={handleSearch}
+                >
+                  查询
+                </Button>
+
+                <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                  重置
+                </Button>
+              </Space>
+            </Row>
+          </Col>
+        </Row>
+      </Card>
+
+      {/* ================================================================ */}
+      {/* 角色列表 Card */}
+      {/* ================================================================ */}
+
       <Card
         variant="borderless"
         styles={{
@@ -335,6 +473,7 @@ export default function RoleManagement() {
         }}
       >
         {/* 列表标题 */}
+
         <div
           style={{
             display: "flex",
@@ -342,7 +481,7 @@ export default function RoleManagement() {
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 12,
-            marginBottom: 20
+            marginBottom: 16
           }}
         >
           <Title level={5} style={{ margin: 0 }}>
@@ -354,55 +493,14 @@ export default function RoleManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchRoles}
+            onClick={handleRefresh}
           >
             刷新
           </Button>
         </div>
 
-        {/* 搜索区域 */}
-        <div
-          style={{
-            background: "#fafafa",
-            border: "1px solid #f0f0f0",
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 20
-          }}
-        >
-          <Row gutter={[12, 12]} align="middle">
-            <Col xs={24} sm={14} md={10} lg={8}>
-              <Input
-                allowClear
-                prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
-                placeholder="搜索角色名称"
-                value={keyword}
-                onChange={(e) => {
-                  setKeyword(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
+        {/* 角色表格 */}
 
-            <Col xs={24} sm={10} md={14} lg={16}>
-              <Space>
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={fetchRoles}
-                >
-                  查询
-                </Button>
-
-                <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-                  重置
-                </Button>
-              </Space>
-            </Col>
-          </Row>
-        </div>
-
-        {/* 表格 */}
         <Table<IRoleItem>
           rowKey="Id"
           columns={columns}
@@ -425,7 +523,10 @@ export default function RoleManagement() {
         />
       </Card>
 
+      {/* ================================================================ */}
       {/* 新建角色弹窗 */}
+      {/* ================================================================ */}
+
       <RoleFormModal
         open={createOpen}
         loading={submitting}

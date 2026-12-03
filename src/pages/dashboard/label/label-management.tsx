@@ -60,7 +60,21 @@ const DEFAULT_PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE = 300;
 
 // ----------------------------------------------------------------------
-// Form
+// 查询条件
+// ----------------------------------------------------------------------
+
+interface LabelFilters {
+  OrgCode: string;
+  ItemCode: string;
+}
+
+const createEmptyFilters = (): LabelFilters => ({
+  OrgCode: "",
+  ItemCode: ""
+});
+
+// ----------------------------------------------------------------------
+// 表单
 // ----------------------------------------------------------------------
 
 interface LabelFormValues {
@@ -84,9 +98,15 @@ export default function LabelManagement() {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // 查询条件
-  const [orgCode, setOrgCode] = useState("");
-  const [itemCode, setItemCode] = useState("");
+  // 编辑中的查询条件
+  const [filters, setFilters] = useState<LabelFilters>(createEmptyFilters);
+
+  // 已提交的查询条件
+  const [queryFilters, setQueryFilters] =
+    useState<LabelFilters>(createEmptyFilters);
+
+  // 查询触发标识
+  const [searchKey, setSearchKey] = useState(0);
 
   // 分页
   const [pageIndex, setPageIndex] = useState(1);
@@ -96,6 +116,14 @@ export default function LabelManagement() {
   // 弹窗
   const [modalOpen, setModalOpen] = useState(false);
   const [editingLabel, setEditingLabel] = useState<ILabelItem | null>(null);
+
+  // ----------------------------------------------------------------------
+  // 查询条件判断
+  // ----------------------------------------------------------------------
+
+  const hasQueryConditions = Object.values(queryFilters).some(
+    (value) => value.trim() !== ""
+  );
 
   // ----------------------------------------------------------------------
   // 查询标签
@@ -108,30 +136,111 @@ export default function LabelManagement() {
       const params: GetLabelsRequest = {
         PageIndex: pageIndex,
         PageSize: pageSize,
-        OrgCode: orgCode.trim() || undefined,
-        ItemCode: itemCode.trim() || undefined
+        OrgCode: queryFilters.OrgCode.trim() || undefined,
+        ItemCode: queryFilters.ItemCode.trim() || undefined
       };
 
       const result = await getLabels(params);
 
       setLabels(result.Labels || []);
-      setTotal(result.TotalCount);
+      setTotal(result.TotalCount || 0);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
-  }, [pageIndex, pageSize, orgCode, itemCode]);
-
-  // 搜索防抖
-  useEffect(() => {
-    const timer = window.setTimeout(fetchLabels, SEARCH_DEBOUNCE);
-
-    return () => window.clearTimeout(timer);
-  }, [fetchLabels]);
+  }, [pageIndex, pageSize, queryFilters]);
 
   // ----------------------------------------------------------------------
-  // 新建
+  // 自动查询
+  // ----------------------------------------------------------------------
+
+  useEffect(() => {
+    // 没有已提交的查询条件，不请求接口
+    if (!hasQueryConditions) {
+      setLabels([]);
+      setTotal(0);
+      setLoading(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void fetchLabels();
+    }, SEARCH_DEBOUNCE);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [fetchLabels, searchKey, hasQueryConditions]);
+
+  // ----------------------------------------------------------------------
+  // 修改查询条件
+  // ----------------------------------------------------------------------
+
+  const handleFilterChange = (field: keyof LabelFilters, value: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  // ----------------------------------------------------------------------
+  // 查询
+  // ----------------------------------------------------------------------
+
+  const handleSearch = () => {
+    const nextFilters: LabelFilters = {
+      OrgCode: filters.OrgCode.trim(),
+      ItemCode: filters.ItemCode.trim()
+    };
+
+    const hasConditions = Object.values(nextFilters).some(
+      (value) => value !== ""
+    );
+
+    if (!hasConditions) {
+      message.warning("请至少填写一个查询条件");
+      return;
+    }
+
+    setQueryFilters(nextFilters);
+    setPageIndex(1);
+    setSearchKey((prev) => prev + 1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 重置
+  // ----------------------------------------------------------------------
+
+  const handleReset = () => {
+    const emptyFilters = createEmptyFilters();
+
+    setFilters(emptyFilters);
+    setQueryFilters(emptyFilters);
+
+    setPageIndex(1);
+    setPageSize(DEFAULT_PAGE_SIZE);
+
+    setLabels([]);
+    setTotal(0);
+    setLoading(false);
+  };
+
+  // ----------------------------------------------------------------------
+  // 刷新
+  // ----------------------------------------------------------------------
+
+  const handleRefresh = () => {
+    if (!hasQueryConditions) {
+      message.warning("请先填写查询条件并执行查询");
+      return;
+    }
+
+    setSearchKey((prev) => prev + 1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 新建标签
   // ----------------------------------------------------------------------
 
   const openCreateModal = () => {
@@ -147,11 +256,15 @@ export default function LabelManagement() {
   };
 
   // ----------------------------------------------------------------------
-  // 编辑
+  // 编辑标签
   // ----------------------------------------------------------------------
 
   const openEditModal = (record: ILabelItem) => {
+    if (submitting) return;
+
     setEditingLabel(record);
+
+    form.resetFields();
 
     form.setFieldsValue({
       OrgCode: record.OrgCode,
@@ -172,6 +285,7 @@ export default function LabelManagement() {
 
     setModalOpen(false);
     setEditingLabel(null);
+
     form.resetFields();
   };
 
@@ -180,6 +294,8 @@ export default function LabelManagement() {
   // ----------------------------------------------------------------------
 
   const handleSubmit = async (values: LabelFormValues) => {
+    if (submitting) return;
+
     setSubmitting(true);
 
     try {
@@ -204,14 +320,12 @@ export default function LabelManagement() {
 
       setModalOpen(false);
       setEditingLabel(null);
+
       form.resetFields();
 
-      // 创建成功后返回第一页
-      if (!editingLabel && pageIndex !== 1) {
-        setPageIndex(1);
-      } else {
-        await fetchLabels();
-      }
+      // 保存成功后回到第一页并刷新
+      setPageIndex(1);
+      setSearchKey((prev) => prev + 1);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
@@ -229,11 +343,11 @@ export default function LabelManagement() {
 
       message.success("标签模板已删除");
 
-      // 当前页只有一条数据时，返回上一页
+      // 当前页只有一条数据且不是第一页时，返回上一页
       if (labels.length === 1 && pageIndex > 1) {
         setPageIndex((prev) => prev - 1);
       } else {
-        await fetchLabels();
+        setSearchKey((prev) => prev + 1);
       }
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -241,35 +355,34 @@ export default function LabelManagement() {
   };
 
   // ----------------------------------------------------------------------
-  // 搜索
-  // ----------------------------------------------------------------------
-
-  const handleSearch = () => {
-    setPageIndex(1);
-
-    // 当前已经是第一页时，主动查询
-    if (pageIndex === 1) {
-      fetchLabels();
-    }
-  };
-
-  // ----------------------------------------------------------------------
-  // 重置
-  // ----------------------------------------------------------------------
-
-  const resetFilters = () => {
-    setOrgCode("");
-    setItemCode("");
-    setPageIndex(1);
-  };
-
-  // ----------------------------------------------------------------------
   // 分页
   // ----------------------------------------------------------------------
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
-    setPageIndex(pagination.current || 1);
-    setPageSize(pagination.pageSize || DEFAULT_PAGE_SIZE);
+    const nextPageSize = pagination.pageSize || DEFAULT_PAGE_SIZE;
+    const nextPageIndex = pagination.current || 1;
+
+    if (nextPageSize !== pageSize) {
+      setPageIndex(1);
+      setPageSize(nextPageSize);
+      return;
+    }
+
+    setPageIndex(nextPageIndex);
+  };
+
+  // ----------------------------------------------------------------------
+  // 标签类型显示
+  // ----------------------------------------------------------------------
+
+  const renderLabelType = (value: LabelTypeValue) => {
+    const config = LABEL_TYPE_CONFIG[value];
+
+    return (
+      <Tag color={config?.color || "default"} bordered={false}>
+        {config?.label || "未知类型"}
+      </Tag>
+    );
   };
 
   // ----------------------------------------------------------------------
@@ -281,7 +394,12 @@ export default function LabelManagement() {
       title: "组织编码",
       dataIndex: "OrgCode",
       key: "OrgCode",
-      width: 120
+      width: 120,
+      render: (value: string) => (
+        <Tag color="blue" bordered={false}>
+          {value}
+        </Tag>
+      )
     },
     {
       title: "物料编码",
@@ -295,6 +413,7 @@ export default function LabelManagement() {
       dataIndex: "FileName",
       key: "FileName",
       width: 220,
+      ellipsis: true,
       render: (value: string) => (
         <Space size={8}>
           <FileTextOutlined style={{ color: "#1677ff" }} />
@@ -307,15 +426,7 @@ export default function LabelManagement() {
       dataIndex: "LabelType",
       key: "LabelType",
       width: 120,
-      render: (value: LabelTypeValue) => {
-        const config = LABEL_TYPE_CONFIG[value];
-
-        return (
-          <Tag color={config?.color || "default"}>
-            {config?.label || "未知类型"}
-          </Tag>
-        );
-      }
+      render: (value: LabelTypeValue) => renderLabelType(value)
     },
     {
       title: "创建人",
@@ -329,8 +440,15 @@ export default function LabelManagement() {
       dataIndex: "CreatedOn",
       key: "CreatedOn",
       width: 180,
-      render: (value?: string) =>
-        value ? new Date(value).toLocaleString() : "-"
+      render: (value?: string) => {
+        if (!value) return "-";
+
+        const date = new Date(value);
+
+        return Number.isNaN(date.getTime())
+          ? "-"
+          : date.toLocaleString("zh-CN");
+      }
     },
     {
       title: "修改人",
@@ -343,14 +461,22 @@ export default function LabelManagement() {
       title: "修改时间",
       dataIndex: "ModifiedOn",
       key: "ModifiedOn",
-      width: 120,
-      render: (value?: string) =>
-        value ? new Date(value).toLocaleString() : "-"
+      width: 180,
+      render: (value?: string) => {
+        if (!value) return "-";
+
+        const date = new Date(value);
+
+        return Number.isNaN(date.getTime())
+          ? "-"
+          : date.toLocaleString("zh-CN");
+      }
     },
     {
       title: "操作",
       key: "action",
       width: 150,
+      fixed: "right",
       align: "right",
       render: (_, record) => (
         <Space size={0}>
@@ -434,7 +560,83 @@ export default function LabelManagement() {
         </Button>
       </div>
 
-      {/* 标签列表 */}
+      {/* 查询条件 */}
+      <Card
+        title={
+          <Space>
+            <SearchOutlined style={{ color: "#1677ff" }} />
+            <span>标签模板查询</span>
+          </Space>
+        }
+        variant="borderless"
+        style={{ marginBottom: 20 }}
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
+      >
+        <Space orientation="vertical" size={18} style={{ width: "100%" }}>
+          {/* 查询条件 */}
+          <Row gutter={[16, 16]}>
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>
+                <Text type="secondary">组织编码</Text>
+              </div>
+
+              <Input
+                allowClear
+                placeholder="请输入组织编码"
+                value={filters.OrgCode}
+                onChange={(e) => handleFilterChange("OrgCode", e.target.value)}
+                onPressEnter={handleSearch}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>
+                <Text type="secondary">物料编码</Text>
+              </div>
+
+              <Input
+                allowClear
+                placeholder="请输入物料编码"
+                value={filters.ItemCode}
+                onChange={(e) => handleFilterChange("ItemCode", e.target.value)}
+                onPressEnter={handleSearch}
+              />
+            </Col>
+          </Row>
+
+          {/* 查询操作 */}
+          <Row justify="end">
+            <Space wrap>
+              <Button
+                type="primary"
+                icon={<SearchOutlined />}
+                onClick={handleSearch}
+              >
+                查询
+              </Button>
+
+              <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                重置
+              </Button>
+
+              <Button
+                icon={<ReloadOutlined />}
+                loading={loading}
+                disabled={!hasQueryConditions}
+                onClick={handleRefresh}
+              >
+                刷新
+              </Button>
+            </Space>
+          </Row>
+        </Space>
+      </Card>
+
+      {/* 标签模板列表 */}
       <Card
         variant="borderless"
         styles={{
@@ -443,15 +645,15 @@ export default function LabelManagement() {
           }
         }}
       >
-        {/* 列表标题 */}
+        {/* 列表标题栏 */}
         <div
           style={{
             display: "flex",
-            alignItems: "center",
             justifyContent: "space-between",
+            alignItems: "center",
             flexWrap: "wrap",
             gap: 12,
-            marginBottom: 20
+            marginBottom: 16
           }}
         >
           <Title level={5} style={{ margin: 0 }}>
@@ -463,73 +665,19 @@ export default function LabelManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchLabels}
+            disabled={!hasQueryConditions}
+            onClick={handleRefresh}
           >
             刷新
           </Button>
         </div>
 
-        {/* 搜索区域 */}
-        <div
-          style={{
-            background: "#fafafa",
-            border: "1px solid #f0f0f0",
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 20
-          }}
-        >
-          <Row gutter={[12, 12]} align="middle">
-            <Col xs={24} sm={12} md={6}>
-              <Input
-                allowClear
-                placeholder="组织编码"
-                value={orgCode}
-                onChange={(e) => {
-                  setOrgCode(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} md={6}>
-              <Input
-                allowClear
-                prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
-                placeholder="物料编码"
-                value={itemCode}
-                onChange={(e) => {
-                  setItemCode(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} md={12}>
-              <Space>
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={handleSearch}
-                >
-                  查询
-                </Button>
-
-                <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-                  重置
-                </Button>
-              </Space>
-            </Col>
-          </Row>
-        </div>
-
-        {/* 表格 */}
         <Table<ILabelItem>
           rowKey="Id"
           columns={columns}
           dataSource={labels}
           loading={loading}
-          scroll={{ x: 1100 }}
+          scroll={{ x: 1300 }}
           onChange={handleTableChange}
           pagination={{
             current: pageIndex,
@@ -541,12 +689,20 @@ export default function LabelManagement() {
             showQuickJumper: true
           }}
           locale={{
-            emptyText: <Empty description="暂无标签模板数据" />
+            emptyText: (
+              <Empty
+                description={
+                  hasQueryConditions
+                    ? "暂无标签模板数据"
+                    : "请填写查询条件后查询"
+                }
+              />
+            )
           }}
         />
       </Card>
 
-      {/* 新建 / 编辑弹窗 */}
+      {/* 新建 / 编辑标签弹窗 */}
       <Modal
         title={editingLabel ? "编辑标签模板" : "新建标签模板"}
         open={modalOpen}
@@ -556,11 +712,14 @@ export default function LabelManagement() {
         okText="保存"
         cancelText="取消"
         destroyOnHidden
+        width={560}
       >
         <Form<LabelFormValues>
           form={form}
           layout="vertical"
+          autoComplete="off"
           onFinish={handleSubmit}
+          style={{ marginTop: 24 }}
         >
           <Form.Item
             label="组织编码"

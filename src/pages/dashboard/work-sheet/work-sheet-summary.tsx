@@ -357,31 +357,26 @@ export default function WorkSheetSummary() {
               onChange={handleDateChange}
             />
           </Col>
+        </Row>
 
-          <Col xs={24} lg={5}>
-            <Space wrap>
-              <Button
-                type="primary"
-                icon={<SearchOutlined />}
-                onClick={handleSearch}
-                loading={loading}
-              >
-                查询
-              </Button>
+        <Row justify="end">
+          <Space wrap>
+            <Button
+              type="primary"
+              icon={<SearchOutlined />}
+              onClick={handleSearch}
+              loading={loading}
+            >
+              查询
+            </Button>
 
-              <Button icon={<ReloadOutlined />} onClick={handleReset}>
-                重置
-              </Button>
-
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={handleRefresh}
-                loading={loading}
-              >
-                刷新
-              </Button>
-            </Space>
-          </Col>
+            <Button icon={<ReloadOutlined />} onClick={handleReset}>
+              重置
+            </Button>
+            <Button icon={<ReloadOutlined />} onClick={handleRefresh}>
+              刷新
+            </Button>
+          </Space>
         </Row>
 
         <div style={{ marginTop: 12 }}>

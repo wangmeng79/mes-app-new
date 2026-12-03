@@ -24,10 +24,10 @@ import type { TableColumnsType, TablePaginationConfig } from "antd";
 import {
   DeleteOutlined,
   EditOutlined,
+  EnvironmentOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SearchOutlined,
-  EnvironmentOutlined
+  SearchOutlined
 } from "@ant-design/icons";
 
 import {
@@ -53,6 +53,7 @@ import type {
 const { Title, Text } = Typography;
 
 const DEFAULT_PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE = 300;
 
 // ----------------------------------------------------------------------
 // 库位类型选项
@@ -77,43 +78,74 @@ const LOCATION_TYPE_OPTIONS = [
 // 库位类型显示
 // ----------------------------------------------------------------------
 
-const getLocationTypeTag = (type: LocationType) => {
-  const config: Record<LocationType, { label: string; color: string }> = {
-    [LocationType.Normal]: {
-      label: "正常",
-      color: "success"
-    },
-    [LocationType.PendingRepair]: {
-      label: "待修",
-      color: "warning"
-    },
-    [LocationType.PendingReturn]: {
-      label: "待退",
-      color: "processing"
-    }
-  };
-
-  const item = config[type];
-
-  return item ? <Tag color={item.color}>{item.label}</Tag> : <Tag>未知</Tag>;
+const LOCATION_TYPE_CONFIG: Record<
+  LocationType,
+  { label: string; color: string }
+> = {
+  [LocationType.Normal]: {
+    label: "正常",
+    color: "success"
+  },
+  [LocationType.PendingRepair]: {
+    label: "待修",
+    color: "warning"
+  },
+  [LocationType.PendingReturn]: {
+    label: "待退",
+    color: "processing"
+  }
 };
+
+const getLocationTypeTag = (type: LocationType) => {
+  const item = LOCATION_TYPE_CONFIG[type];
+
+  return item ? (
+    <Tag color={item.color} bordered={false}>
+      {item.label}
+    </Tag>
+  ) : (
+    <Tag bordered={false}>未知类型</Tag>
+  );
+};
+
+// ----------------------------------------------------------------------
+// 查询条件
+// ----------------------------------------------------------------------
+
+interface LocationFilters {
+  OrgCode: string;
+  LocationCode: string;
+}
+
+const createEmptyFilters = (): LocationFilters => ({
+  OrgCode: "",
+  LocationCode: ""
+});
 
 // ----------------------------------------------------------------------
 
 export default function LocationManagement() {
   const [form] = Form.useForm<CreateLocationDto>();
 
-  // 库位列表
+  // ----------------------------------------------------------------------
+  // State
+  // ----------------------------------------------------------------------
+
   const [locations, setLocations] = useState<ILocationItem[]>([]);
 
-  // 加载状态
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // 查询条件
-  const [orgCode, setOrgCode] = useState("");
-  const [locationCode, setLocationCode] = useState("");
+  // 编辑中的查询条件
+  const [filters, setFilters] = useState<LocationFilters>(createEmptyFilters);
+
+  // 已提交的查询条件
+  const [queryFilters, setQueryFilters] =
+    useState<LocationFilters>(createEmptyFilters);
+
+  // 查询触发标识，支持相同条件重复查询
+  const [searchKey, setSearchKey] = useState(0);
 
   // 分页
   const [pageIndex, setPageIndex] = useState(1);
@@ -124,6 +156,17 @@ export default function LocationManagement() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<ILocationItem | null>(
     null
+  );
+
+  // 当前正在加载详情的库位 ID
+  const [editingId, setEditingId] = useState<number>();
+
+  // ----------------------------------------------------------------------
+  // 查询条件判断
+  // ----------------------------------------------------------------------
+
+  const hasQueryConditions = Object.values(queryFilters).some(
+    (value) => value.trim() !== ""
   );
 
   // ----------------------------------------------------------------------
@@ -137,12 +180,12 @@ export default function LocationManagement() {
       const result = await getLocations({
         PageIndex: pageIndex,
         PageSize: pageSize,
-        OrgCode: orgCode.trim(),
-        LocationCode: locationCode.trim()
+        OrgCode: queryFilters.OrgCode.trim(),
+        LocationCode: queryFilters.LocationCode.trim()
       });
 
       if (!result.Success) {
-        throw new Error("获取库位列表失败");
+        throw new Error(result.Message || "获取库位列表失败");
       }
 
       setLocations(result.Locations || []);
@@ -152,15 +195,96 @@ export default function LocationManagement() {
     } finally {
       setLoading(false);
     }
-  }, [pageIndex, pageSize, orgCode, locationCode]);
+  }, [pageIndex, pageSize, queryFilters]);
+
+  // ----------------------------------------------------------------------
+  // 自动查询
+  // 只有提交查询条件后才请求接口
+  // ----------------------------------------------------------------------
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      fetchLocations();
-    }, 300);
+    if (!hasQueryConditions) {
+      setLocations([]);
+      setTotal(0);
+      setLoading(false);
+      return;
+    }
 
-    return () => window.clearTimeout(timer);
-  }, [fetchLocations]);
+    const timer = window.setTimeout(() => {
+      void fetchLocations();
+    }, SEARCH_DEBOUNCE);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [fetchLocations, searchKey, hasQueryConditions]);
+
+  // ----------------------------------------------------------------------
+  // 修改查询条件
+  // ----------------------------------------------------------------------
+
+  const handleFilterChange = (field: keyof LocationFilters, value: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  // ----------------------------------------------------------------------
+  // 查询
+  // ----------------------------------------------------------------------
+
+  const handleSearch = () => {
+    const nextFilters: LocationFilters = {
+      OrgCode: filters.OrgCode.trim(),
+      LocationCode: filters.LocationCode.trim()
+    };
+
+    const hasConditions = Object.values(nextFilters).some(
+      (value) => value !== ""
+    );
+
+    if (!hasConditions) {
+      message.warning("请至少填写一个查询条件");
+      return;
+    }
+
+    setFilters(nextFilters);
+    setQueryFilters(nextFilters);
+    setPageIndex(1);
+    setSearchKey((prev) => prev + 1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 重置
+  // ----------------------------------------------------------------------
+
+  const handleReset = () => {
+    const emptyFilters = createEmptyFilters();
+
+    setFilters(emptyFilters);
+    setQueryFilters(emptyFilters);
+
+    setPageIndex(1);
+    setPageSize(DEFAULT_PAGE_SIZE);
+
+    setLocations([]);
+    setTotal(0);
+    setLoading(false);
+  };
+
+  // ----------------------------------------------------------------------
+  // 刷新
+  // ----------------------------------------------------------------------
+
+  const handleRefresh = () => {
+    if (!hasQueryConditions) {
+      message.warning("请先填写查询条件");
+      return;
+    }
+
+    setSearchKey((prev) => prev + 1);
+  };
 
   // ----------------------------------------------------------------------
   // 新建库位
@@ -168,6 +292,7 @@ export default function LocationManagement() {
 
   const openCreateModal = () => {
     setEditingLocation(null);
+    setEditingId(undefined);
 
     form.resetFields();
 
@@ -189,12 +314,17 @@ export default function LocationManagement() {
   // ----------------------------------------------------------------------
 
   const openEditModal = async (record: ILocationItem) => {
+    if (detailLoading || submitting) return;
+
     setDetailLoading(true);
+    setEditingId(record.Id);
 
     try {
       const detail = await getLocation(record.Id);
 
       setEditingLocation(detail);
+
+      form.resetFields();
 
       form.setFieldsValue({
         OrgCode: detail.OrgCode,
@@ -211,6 +341,7 @@ export default function LocationManagement() {
       message.error(getErrorMessage(error));
     } finally {
       setDetailLoading(false);
+      setEditingId(undefined);
     }
   };
 
@@ -219,6 +350,8 @@ export default function LocationManagement() {
   // ----------------------------------------------------------------------
 
   const handleSubmit = async () => {
+    if (submitting) return;
+
     try {
       const values = await form.validateFields();
 
@@ -255,7 +388,11 @@ export default function LocationManagement() {
       setModalOpen(false);
       setEditingLocation(null);
 
-      await fetchLocations();
+      form.resetFields();
+
+      // 保存成功后回到第一页，并刷新当前已提交的查询
+      setPageIndex(1);
+      setSearchKey((prev) => prev + 1);
     } catch (error) {
       // 表单校验错误由 Ant Design Form 自行处理
       if (error && typeof error === "object" && "errorFields" in error) {
@@ -277,6 +414,7 @@ export default function LocationManagement() {
 
     setModalOpen(false);
     setEditingLocation(null);
+
     form.resetFields();
   };
 
@@ -290,10 +428,11 @@ export default function LocationManagement() {
 
       message.success("库位已删除");
 
+      // 当前页只有一条数据且不是第一页时，返回上一页
       if (locations.length === 1 && pageIndex > 1) {
         setPageIndex((prev) => prev - 1);
       } else {
-        await fetchLocations();
+        setSearchKey((prev) => prev + 1);
       }
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -301,22 +440,20 @@ export default function LocationManagement() {
   };
 
   // ----------------------------------------------------------------------
-  // 搜索
-  // ----------------------------------------------------------------------
-
-  const resetFilters = () => {
-    setOrgCode("");
-    setLocationCode("");
-    setPageIndex(1);
-  };
-
-  // ----------------------------------------------------------------------
   // 分页
   // ----------------------------------------------------------------------
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
-    setPageIndex(pagination.current || 1);
-    setPageSize(pagination.pageSize || DEFAULT_PAGE_SIZE);
+    const nextPageSize = pagination.pageSize || DEFAULT_PAGE_SIZE;
+    const nextPageIndex = pagination.current || 1;
+
+    if (nextPageSize !== pageSize) {
+      setPageIndex(1);
+      setPageSize(nextPageSize);
+      return;
+    }
+
+    setPageIndex(nextPageIndex);
   };
 
   // ----------------------------------------------------------------------
@@ -329,7 +466,11 @@ export default function LocationManagement() {
       dataIndex: "OrgCode",
       key: "OrgCode",
       width: 100,
-      render: (value: string) => <Tag color="blue">{value}</Tag>
+      render: (value: string) => (
+        <Tag color="blue" bordered={false}>
+          {value}
+        </Tag>
+      )
     },
     {
       title: "库位编码",
@@ -369,7 +510,7 @@ export default function LocationManagement() {
       key: "Used",
       width: 100,
       align: "right",
-      render: (value: number) => <Text>{value ?? 0}</Text>
+      render: (value: number) => value ?? 0
     },
     {
       title: "可用容量",
@@ -378,7 +519,9 @@ export default function LocationManagement() {
       width: 100,
       align: "right",
       render: (value: number) => (
-        <Text type={value <= 0 ? "danger" : "success"}>{value ?? 0}</Text>
+        <Text type={(value ?? 0) <= 0 ? "danger" : "success"}>
+          {value ?? 0}
+        </Text>
       )
     },
     {
@@ -394,7 +537,7 @@ export default function LocationManagement() {
       key: "IsEnabled",
       width: 90,
       render: (value: boolean) => (
-        <Tag color={value ? "success" : "default"}>
+        <Tag color={value ? "success" : "default"} bordered={false}>
           {value ? "已启用" : "已禁用"}
         </Tag>
       )
@@ -405,7 +548,7 @@ export default function LocationManagement() {
       key: "IsLocked",
       width: 100,
       render: (value: boolean) => (
-        <Tag color={value ? "error" : "success"}>
+        <Tag color={value ? "error" : "success"} bordered={false}>
           {value ? "已锁定" : "正常"}
         </Tag>
       )
@@ -422,7 +565,8 @@ export default function LocationManagement() {
             type="text"
             size="small"
             icon={<EditOutlined />}
-            loading={detailLoading && editingLocation?.Id === record.Id}
+            loading={detailLoading && editingId === record.Id}
+            disabled={detailLoading && editingId !== record.Id}
             onClick={() => openEditModal(record)}
           >
             编辑
@@ -452,11 +596,12 @@ export default function LocationManagement() {
   return (
     <div style={{ paddingBottom: 24 }}>
       {/* 页面标题 */}
+
       <div
         style={{
           display: "flex",
-          justifyContent: "space-between",
           alignItems: "center",
+          justifyContent: "space-between",
           flexWrap: "wrap",
           gap: 16,
           marginBottom: 24
@@ -499,7 +644,83 @@ export default function LocationManagement() {
         </Button>
       </div>
 
+      {/* 查询条件 */}
+
+      <Card
+        title={
+          <Space>
+            <SearchOutlined />
+            <span>库位查询</span>
+          </Space>
+        }
+        variant="borderless"
+        style={{ marginBottom: 20 }}
+      >
+        <Space orientation="vertical" size={18} style={{ width: "100%" }}>
+          {/* 第一行：基础查询条件 */}
+
+          <Row gutter={[16, 16]}>
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>组织编码</div>
+
+              <Input
+                allowClear
+                placeholder="请输入组织编码"
+                value={filters.OrgCode}
+                onChange={(event) =>
+                  handleFilterChange("OrgCode", event.target.value)
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>库位编码</div>
+
+              <Input
+                allowClear
+                placeholder="请输入库位编码"
+                value={filters.LocationCode}
+                onChange={(event) =>
+                  handleFilterChange("LocationCode", event.target.value)
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
+          </Row>
+
+          {/* 第二行：操作按钮 */}
+
+          <Row justify="end">
+            <Space wrap>
+              <Button
+                type="primary"
+                icon={<SearchOutlined />}
+                onClick={handleSearch}
+                loading={loading}
+              >
+                查询
+              </Button>
+
+              <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                重置
+              </Button>
+
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={handleRefresh}
+                loading={loading}
+                disabled={!hasQueryConditions}
+              >
+                刷新
+              </Button>
+            </Space>
+          </Row>        
+        </Space>
+      </Card>
+
       {/* 库位列表 */}
+
       <Card
         variant="borderless"
         styles={{
@@ -509,6 +730,7 @@ export default function LocationManagement() {
         }}
       >
         {/* 列表标题 */}
+
         <div
           style={{
             display: "flex",
@@ -528,71 +750,15 @@ export default function LocationManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchLocations}
+            disabled={!hasQueryConditions}
+            onClick={handleRefresh}
           >
             刷新
           </Button>
         </div>
 
-        {/* 搜索区域 */}
-        <div
-          style={{
-            background: "#fafafa",
-            border: "1px solid #f0f0f0",
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 20
-          }}
-        >
-          <Row gutter={[12, 12]} align="middle">
-            <Col xs={24} sm={12} lg={8}>
-              <Input
-                allowClear
-                prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
-                placeholder="组织编码"
-                value={orgCode}
-                onChange={(e) => {
-                  setOrgCode(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
+        {/* 库位表格 */}
 
-            <Col xs={24} sm={12} lg={8}>
-              <Input
-                allowClear
-                prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
-                placeholder="库位编码"
-                value={locationCode}
-                onChange={(e) => {
-                  setLocationCode(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col span={24}>
-              <Space>
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={() => {
-                    setPageIndex(1);
-                    fetchLocations();
-                  }}
-                >
-                  查询
-                </Button>
-
-                <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-                  重置
-                </Button>
-              </Space>
-            </Col>
-          </Row>
-        </div>
-
-        {/* 表格 */}
         <Table<ILocationItem>
           rowKey="Id"
           columns={columns}
@@ -610,12 +776,19 @@ export default function LocationManagement() {
             showQuickJumper: true
           }}
           locale={{
-            emptyText: <Empty description="暂无库位数据" />
+            emptyText: (
+              <Empty
+                description={
+                  hasQueryConditions ? "暂无库位数据" : "请填写查询条件后查询"
+                }
+              />
+            )
           }}
         />
       </Card>
 
       {/* 新建 / 编辑库位弹窗 */}
+
       <Modal
         title={editingLocation ? "编辑库位" : "新建库位"}
         open={modalOpen}
@@ -648,7 +821,7 @@ export default function LocationManagement() {
               >
                 <Input
                   placeholder="请输入组织编码"
-                  disabled={!!editingLocation}
+                  disabled={!!editingLocation || submitting}
                 />
               </Form.Item>
             </Col>
@@ -667,7 +840,7 @@ export default function LocationManagement() {
               >
                 <Input
                   placeholder="请输入库位编码"
-                  disabled={!!editingLocation}
+                  disabled={!!editingLocation || submitting}
                 />
               </Form.Item>
             </Col>
@@ -688,7 +861,7 @@ export default function LocationManagement() {
                   }
                 ]}
               >
-                <Input placeholder="请输入库位名称" />
+                <Input placeholder="请输入库位名称" disabled={submitting} />
               </Form.Item>
             </Col>
 
@@ -706,6 +879,7 @@ export default function LocationManagement() {
                 <Select
                   placeholder="请选择库位类型"
                   options={LOCATION_TYPE_OPTIONS}
+                  disabled={submitting}
                 />
               </Form.Item>
             </Col>
@@ -731,6 +905,7 @@ export default function LocationManagement() {
                   precision={2}
                   style={{ width: "100%" }}
                   placeholder="请输入库位容量"
+                  disabled={submitting}
                 />
               </Form.Item>
             </Col>
@@ -756,6 +931,7 @@ export default function LocationManagement() {
                   precision={0}
                   style={{ width: "100%" }}
                   placeholder="请输入优先级"
+                  disabled={submitting}
                 />
               </Form.Item>
             </Col>
@@ -767,6 +943,7 @@ export default function LocationManagement() {
                   maxLength={500}
                   showCount
                   placeholder="请输入库位描述"
+                  disabled={submitting}
                 />
               </Form.Item>
             </Col>

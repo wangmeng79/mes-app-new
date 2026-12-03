@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -51,6 +52,18 @@ const { Title, Text } = Typography;
 const DEFAULT_PAGE_SIZE = 10;
 
 // ----------------------------------------------------------------------
+// 查询条件
+// ----------------------------------------------------------------------
+
+type UserFilters = {
+  Keyword: string;
+};
+
+const INITIAL_FILTERS: UserFilters = {
+  Keyword: ""
+};
+
+// ----------------------------------------------------------------------
 
 export default function UserManagement() {
   const navigate = useNavigate();
@@ -60,21 +73,46 @@ export default function UserManagement() {
   // ----------------------------------------------------------------------
 
   const [users, setUsers] = useState<IUserItem[]>([]);
+
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // 查询条件
-  const [keyword, setKeyword] = useState("");
+  // 查询条件：用户正在编辑的条件
+  const [filters, setFilters] = useState<UserFilters>({
+    ...INITIAL_FILTERS
+  });
+
+  // 查询条件：实际生效的条件
+  const [queryFilters, setQueryFilters] = useState<UserFilters>({
+    ...INITIAL_FILTERS
+  });
 
   // 分页
   const [pageIndex, setPageIndex] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [total, setTotal] = useState(0);
 
+  // 刷新标识
+  const [refreshKey, setRefreshKey] = useState(0);
+
   // 弹窗
   const [createOpen, setCreateOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetUser, setResetUser] = useState<IUserItem | null>(null);
+
+  // ----------------------------------------------------------------------
+  // 更新查询条件
+  // ----------------------------------------------------------------------
+
+  const updateFilter = <K extends keyof UserFilters>(
+    key: K,
+    value: UserFilters[K]
+  ) => {
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value
+    }));
+  };
 
   // ----------------------------------------------------------------------
   // 查询用户
@@ -87,23 +125,52 @@ export default function UserManagement() {
       const result = await getUsers({
         pageIndex,
         pageSize,
-        keyword: keyword.trim() || undefined
+        keyword: queryFilters.Keyword.trim() || undefined
       });
 
-      setUsers(result.Items);
-      setTotal(result.TotalCount);
+      setUsers(result.Items || []);
+      setTotal(result.TotalCount || 0);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
-  }, [pageIndex, pageSize, keyword]);
+  }, [pageIndex, pageSize, queryFilters]);
+
+  // ----------------------------------------------------------------------
+  // 自动加载
+  // ----------------------------------------------------------------------
 
   useEffect(() => {
-    const timer = window.setTimeout(fetchUsers, 300);
+    void fetchUsers();
+  }, [fetchUsers, refreshKey]);
 
-    return () => window.clearTimeout(timer);
-  }, [fetchUsers]);
+  // ----------------------------------------------------------------------
+  // 查询
+  // ----------------------------------------------------------------------
+
+  const handleSearch = () => {
+    setQueryFilters({ ...filters });
+    setPageIndex(1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 重置
+  // ----------------------------------------------------------------------
+
+  const handleReset = () => {
+    setFilters({ ...INITIAL_FILTERS });
+    setQueryFilters({ ...INITIAL_FILTERS });
+    setPageIndex(1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 刷新
+  // ----------------------------------------------------------------------
+
+  const handleRefresh = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
 
   // ----------------------------------------------------------------------
   // 新建用户
@@ -122,7 +189,9 @@ export default function UserManagement() {
       message.success("用户创建成功");
 
       setCreateOpen(false);
-      await fetchUsers();
+
+      // 刷新列表
+      setRefreshKey((prev) => prev + 1);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
@@ -161,6 +230,8 @@ export default function UserManagement() {
   };
 
   const handleCancelReset = () => {
+    if (submitting) return;
+
     setResetOpen(false);
     setResetUser(null);
   };
@@ -175,10 +246,11 @@ export default function UserManagement() {
 
       message.success("用户已删除");
 
+      // 当前页只有一条数据且不是第一页，返回上一页
       if (users.length === 1 && pageIndex > 1) {
         setPageIndex((prev) => prev - 1);
       } else {
-        await fetchUsers();
+        setRefreshKey((prev) => prev + 1);
       }
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -186,21 +258,19 @@ export default function UserManagement() {
   };
 
   // ----------------------------------------------------------------------
-  // 搜索
-  // ----------------------------------------------------------------------
-
-  const resetFilters = () => {
-    setKeyword("");
-    setPageIndex(1);
-  };
-
-  // ----------------------------------------------------------------------
   // 分页
   // ----------------------------------------------------------------------
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
+    const nextPageSize = pagination.pageSize || DEFAULT_PAGE_SIZE;
+
+    if (nextPageSize !== pageSize) {
+      setPageSize(nextPageSize);
+      setPageIndex(1);
+      return;
+    }
+
     setPageIndex(pagination.current || 1);
-    setPageSize(pagination.pageSize || DEFAULT_PAGE_SIZE);
   };
 
   // ----------------------------------------------------------------------
@@ -217,15 +287,15 @@ export default function UserManagement() {
         <Space size={10}>
           <div
             style={{
-              width: 42,
-              height: 42,
-              borderRadius: 10,
+              width: 36,
+              height: 36,
+              borderRadius: 8,
               background: "#e6f4ff",
               color: "#1677ff",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 21
+              fontSize: 18
             }}
           >
             <UserOutlined />
@@ -245,7 +315,7 @@ export default function UserManagement() {
     {
       title: "操作",
       key: "action",
-      width: 160,
+      width: 220,
       align: "right",
       render: (_, record) => (
         <Space size={0}>
@@ -290,7 +360,10 @@ export default function UserManagement() {
 
   return (
     <div style={{ paddingBottom: 24 }}>
+      {/* ================================================================ */}
       {/* 页面标题 */}
+      {/* ================================================================ */}
+
       <div
         style={{
           display: "flex",
@@ -298,7 +371,7 @@ export default function UserManagement() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: 16,
-          marginBottom: 24
+          marginBottom: 20
         }}
       >
         <Space align="center" size={12}>
@@ -338,7 +411,74 @@ export default function UserManagement() {
         </Button>
       </div>
 
-      {/* 用户列表 */}
+      {/* ================================================================ */}
+      {/* 查询条件 Card */}
+      {/* ================================================================ */}
+
+      <Card
+        variant="borderless"
+        style={{ marginBottom: 16 }}
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
+      >
+        {/* 查询标题 */}
+
+        <div style={{ marginBottom: 20 }}>
+          <Space size={8}>
+            <SearchOutlined />
+
+            <Title level={5} style={{ margin: 0 }}>
+              用户查询
+            </Title>
+          </Space>
+        </div>
+
+        {/* 查询表单 */}
+
+        <Row gutter={[16, 16]} align="bottom">
+          <Col xs={24} sm={16} md={12} lg={8}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>关键词</Text>
+            </div>
+
+            <Input
+              allowClear
+              prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
+              placeholder="请输入用户名或友好名称"
+              value={filters.Keyword}
+              onChange={(e) => updateFilter("Keyword", e.target.value)}
+              onPressEnter={handleSearch}
+            />
+          </Col>
+
+          <Col xs={24}>
+            <Row justify="end">
+              <Space>
+                <Button
+                  type="primary"
+                  icon={<SearchOutlined />}
+                  loading={loading}
+                  onClick={handleSearch}
+                >
+                  查询
+                </Button>
+
+                <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                  重置
+                </Button>
+              </Space>
+            </Row>
+          </Col>
+        </Row>
+      </Card>
+
+      {/* ================================================================ */}
+      {/* 用户列表 Card */}
+      {/* ================================================================ */}
+
       <Card
         variant="borderless"
         styles={{
@@ -348,6 +488,7 @@ export default function UserManagement() {
         }}
       >
         {/* 列表标题 */}
+
         <div
           style={{
             display: "flex",
@@ -355,7 +496,7 @@ export default function UserManagement() {
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 12,
-            marginBottom: 20
+            marginBottom: 16
           }}
         >
           <Title level={5} style={{ margin: 0 }}>
@@ -367,55 +508,14 @@ export default function UserManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchUsers}
+            onClick={handleRefresh}
           >
             刷新
           </Button>
         </div>
 
-        {/* 搜索区域 */}
-        <div
-          style={{
-            background: "#fafafa",
-            border: "1px solid #f0f0f0",
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 20
-          }}
-        >
-          <Row gutter={[12, 12]} align="middle">
-            <Col xs={24} sm={14} md={10} lg={8}>
-              <Input
-                allowClear
-                prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
-                placeholder="搜索用户名或姓名"
-                value={keyword}
-                onChange={(e) => {
-                  setKeyword(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={10} md={14} lg={16}>
-              <Space>
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={fetchUsers}
-                >
-                  查询
-                </Button>
-
-                <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-                  重置
-                </Button>
-              </Space>
-            </Col>
-          </Row>
-        </div>
-
         {/* 用户表格 */}
+
         <Table<IUserItem>
           rowKey="Id"
           columns={columns}
@@ -437,15 +537,23 @@ export default function UserManagement() {
         />
       </Card>
 
+      {/* ================================================================ */}
       {/* 新建用户 */}
+      {/* ================================================================ */}
+
       <CreateUserModal
         open={createOpen}
         loading={submitting}
-        onCancel={() => setCreateOpen(false)}
+        onCancel={() => {
+          if (!submitting) setCreateOpen(false);
+        }}
         onSubmit={handleCreate}
       />
 
+      {/* ================================================================ */}
       {/* 重置密码 */}
+      {/* ================================================================ */}
+
       <ResetPasswordModal
         open={resetOpen}
         loading={submitting}

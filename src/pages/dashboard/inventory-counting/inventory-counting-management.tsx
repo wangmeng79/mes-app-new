@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
-
 import {
   Button,
   Card,
+  Checkbox,
   Col,
   DatePicker,
   Empty,
@@ -48,15 +48,35 @@ import type {
   CreateInventoryCountingRequest,
   GetInventoryCountingsRequest
 } from "src/types/inventory-counting";
+
 import InventoryCountingDetailModal from "src/components/inventory-counting/inventory-counting-detail-modal";
 
 // ----------------------------------------------------------------------
 
 const { Title, Text } = Typography;
+const { RangePicker } = DatePicker;
 const { TextArea } = Input;
 
 const DEFAULT_PAGE_SIZE = 10;
 
+const DATE_FORMAT = "YYYY-MM-DD";
+const DATE_TIME_FORMAT = "YYYY-MM-DD HH:mm:ss";
+
+// ----------------------------------------------------------------------
+// 查询条件类型
+// ----------------------------------------------------------------------
+
+interface InventoryCountingFilters {
+  Id?: number;
+  ItemCode?: string;
+  ItemName?: string;
+  Sn?: string;
+  StartDate?: string;
+  EndDate?: string;
+}
+
+// ----------------------------------------------------------------------
+// 创建表单类型
 // ----------------------------------------------------------------------
 
 interface CreateFormValues {
@@ -67,35 +87,68 @@ interface CreateFormValues {
 }
 
 // ----------------------------------------------------------------------
+// 创建空查询条件
+// ----------------------------------------------------------------------
+
+const createEmptyFilters = (): InventoryCountingFilters => ({
+  Id: undefined,
+  ItemCode: undefined,
+  ItemName: undefined,
+  Sn: undefined,
+  StartDate: undefined,
+  EndDate: undefined
+});
+
+// ----------------------------------------------------------------------
+// 判断是否存在有效查询条件
+// ----------------------------------------------------------------------
+
+const hasQueryConditions = (filters: InventoryCountingFilters): boolean => {
+  return Object.values(filters).some(
+    (value) =>
+      value !== undefined && value !== null && String(value).trim() !== ""
+  );
+};
+
+// ----------------------------------------------------------------------
 
 export default function InventoryCountingManagement() {
-
+  // ----------------------------------------------------------------------
+  // Form
+  // ----------------------------------------------------------------------
 
   const [form] = Form.useForm<CreateFormValues>();
 
-  // 盘点单列表
+  // ----------------------------------------------------------------------
+  // State
+  // ----------------------------------------------------------------------
+
   const [countings, setCountings] = useState<InventoryCountingDto[]>([]);
 
-  // 加载状态
   const [loading, setLoading] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
 
   const [approvingId, setApprovingId] = useState<number | null>(null);
+
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
-  // 查询条件
-  const [countingId, setCountingId] = useState("");
-  const [itemCode, setItemCode] = useState("");
-  const [itemName, setItemName] = useState("");
-  const [sn, setSn] = useState("");
+  // 编辑中的查询条件
+  const [filters, setFilters] =
+    useState<InventoryCountingFilters>(createEmptyFilters);
 
-  const [dateRange, setDateRange] = useState<
-    [dayjs.Dayjs | null, dayjs.Dayjs | null] | null
-  >(null);
+  // 已提交的查询条件
+  const [queryFilters, setQueryFilters] =
+    useState<InventoryCountingFilters>(createEmptyFilters);
+
+  // 查询触发标识，支持相同条件重复查询
+  const [searchKey, setSearchKey] = useState(0);
 
   // 分页
   const [pageIndex, setPageIndex] = useState(1);
+
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+
   const [total, setTotal] = useState(0);
 
   // 新建弹窗
@@ -103,6 +156,7 @@ export default function InventoryCountingManagement() {
 
   // 详情弹窗
   const [detailOpen, setDetailOpen] = useState(false);
+
   const [selectedCounting, setSelectedCounting] =
     useState<InventoryCountingDto | null>(null);
 
@@ -115,22 +169,10 @@ export default function InventoryCountingManagement() {
 
     try {
       const params: GetInventoryCountingsRequest = {
+        ...queryFilters,
         PageIndex: pageIndex,
-        PageSize: pageSize,
-        Id: countingId ? Number(countingId) : undefined,
-        ItemCode: itemCode.trim() || undefined,
-        ItemName: itemName.trim() || undefined,
-        Sn: sn.trim() || undefined,
-        StartDate: dateRange?.[0]?.format("YYYY-MM-DD") || undefined,
-        EndDate: dateRange?.[1]?.format("YYYY-MM-DD") || undefined
+        PageSize: pageSize
       };
-
-      if (
-        countingId &&
-        (!Number.isInteger(Number(countingId)) || Number(countingId) <= 0)
-      ) {
-        throw new Error("盘点单 ID 必须是正整数");
-      }
 
       const result = await getInventoryCountings(params);
 
@@ -139,23 +181,152 @@ export default function InventoryCountingManagement() {
       }
 
       setCountings(result.InventoryCountings || []);
+
       setTotal(result.TotalCount || 0);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
-  }, [pageIndex, pageSize, countingId, itemCode, itemName, sn, dateRange]);
+  }, [queryFilters, pageIndex, pageSize]);
+
+  // ----------------------------------------------------------------------
+  // 自动查询
+  // 只有提交有效查询条件后才请求接口
+  // ----------------------------------------------------------------------
 
   useEffect(() => {
-    fetchCountings();
-  }, [fetchCountings]);
+    if (!hasQueryConditions(queryFilters)) {
+      setCountings([]);
+      setTotal(0);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void fetchCountings();
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [fetchCountings, searchKey, queryFilters]);
 
   // ----------------------------------------------------------------------
-  // 新建盘点单
+  // 搜索
   // ----------------------------------------------------------------------
 
-  const openCreateModal = () => {
+  const handleSearch = () => {
+    const nextFilters: InventoryCountingFilters = {
+      ...filters,
+      Id: undefined,
+      ItemCode: filters.ItemCode?.trim() || undefined,
+      ItemName: filters.ItemName?.trim() || undefined,
+      Sn: filters.Sn?.trim() || undefined
+    };
+
+    // 盘点单 ID 校验
+    const rawId = (
+      filters as InventoryCountingFilters & {
+        IdText?: string;
+      }
+    ).IdText;
+
+    // 由输入框提交的 ID 在下面单独处理
+    if (rawId) {
+      const id = Number(rawId);
+
+      if (!Number.isInteger(id) || id <= 0) {
+        message.warning("盘点单 ID 必须是正整数");
+        return;
+      }
+
+      nextFilters.Id = id;
+    }
+
+    // 日期校验
+    if (nextFilters.StartDate && nextFilters.EndDate) {
+      const startDate = dayjs(nextFilters.StartDate);
+      const endDate = dayjs(nextFilters.EndDate);
+
+      if (!startDate.isValid() || !endDate.isValid()) {
+        message.warning("请选择有效的日期");
+        return;
+      }
+
+      if (endDate.isBefore(startDate, "day")) {
+        message.warning("结束日期不能早于开始日期");
+        return;
+      }
+    }
+
+    if (!hasQueryConditions(nextFilters)) {
+      message.warning("请至少输入一个查询条件");
+      return;
+    }
+
+    setQueryFilters(nextFilters);
+
+    setPageIndex(1);
+
+    setSearchKey((prev) => prev + 1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 重置
+  // ----------------------------------------------------------------------
+
+  const handleReset = () => {
+    const emptyFilters = createEmptyFilters();
+
+    setFilters(emptyFilters);
+
+    setQueryFilters(emptyFilters);
+
+    setPageIndex(1);
+
+    setPageSize(DEFAULT_PAGE_SIZE);
+
+    setSearchKey((prev) => prev + 1);
+
+    setCountings([]);
+
+    setTotal(0);
+  };
+
+  // ----------------------------------------------------------------------
+  // 刷新
+  // ----------------------------------------------------------------------
+
+  const handleRefresh = () => {
+    if (!hasQueryConditions(queryFilters)) {
+      message.warning("请先填写查询条件");
+      return;
+    }
+
+    setSearchKey((prev) => prev + 1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 分页
+  // ----------------------------------------------------------------------
+
+  const handleTableChange = (pagination: TablePaginationConfig) => {
+    const nextPageSize = pagination.pageSize || DEFAULT_PAGE_SIZE;
+
+    const nextPageIndex = pagination.current || 1;
+
+    if (nextPageSize !== pageSize) {
+      setPageIndex(1);
+    } else {
+      setPageIndex(nextPageIndex);
+    }
+
+    setPageSize(nextPageSize);
+  };
+
+  // ----------------------------------------------------------------------
+  // 打开新建弹窗
+  // ----------------------------------------------------------------------
+
+  const handleOpenCreate = () => {
     form.resetFields();
 
     form.setFieldsValue({
@@ -166,6 +337,20 @@ export default function InventoryCountingManagement() {
     });
 
     setModalOpen(true);
+  };
+
+  // ----------------------------------------------------------------------
+  // 关闭新建弹窗
+  // ----------------------------------------------------------------------
+
+  const handleCloseCreate = () => {
+    if (submitting) {
+      return;
+    }
+
+    setModalOpen(false);
+
+    form.resetFields();
   };
 
   // ----------------------------------------------------------------------
@@ -190,14 +375,14 @@ export default function InventoryCountingManagement() {
         return;
       }
 
-      setSubmitting(true);
-
       const params: CreateInventoryCountingRequest = {
         OrgCode: values.OrgCode.trim(),
         Location: values.Location.trim(),
         SerialNumbers: serialNumbers,
         NeedApprove: values.NeedApprove
       };
+
+      setSubmitting(true);
 
       const result = await createInventoryCounting(params);
 
@@ -209,13 +394,15 @@ export default function InventoryCountingManagement() {
 
       setModalOpen(false);
 
+      form.resetFields();
+
+      // 新建后返回第一页
       setPageIndex(1);
 
-      // 新建后刷新列表
-      if (pageIndex === 1) {
-        await fetchCountings();
-      }
+      // 重新执行查询
+      setSearchKey((prev) => prev + 1);
     } catch (error) {
+      // Ant Design Form 校验错误不显示全局错误消息
       if (error && typeof error === "object" && "errorFields" in error) {
         return;
       }
@@ -235,13 +422,13 @@ export default function InventoryCountingManagement() {
 
     try {
       await deleteInventoryCounting(id);
-
       message.success("盘点单已删除");
 
+      // 当前页只有一条数据，且不是第一页
       if (countings.length === 1 && pageIndex > 1) {
         setPageIndex((prev) => prev - 1);
       } else {
-        await fetchCountings();
+        setSearchKey((prev) => prev + 1);
       }
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -262,7 +449,7 @@ export default function InventoryCountingManagement() {
 
       message.success("盘点单审批成功");
 
-      await fetchCountings();
+      setSearchKey((prev) => prev + 1);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
@@ -274,31 +461,20 @@ export default function InventoryCountingManagement() {
   // 查看详情
   // ----------------------------------------------------------------------
 
-  const openDetail = (record: InventoryCountingDto) => {
+  const handleOpenDetail = (record: InventoryCountingDto) => {
     setSelectedCounting(record);
+
     setDetailOpen(true);
   };
 
   // ----------------------------------------------------------------------
-  // 搜索
+  // 关闭详情
   // ----------------------------------------------------------------------
 
-  const resetFilters = () => {
-    setCountingId("");
-    setItemCode("");
-    setItemName("");
-    setSn("");
-    setDateRange(null);
-    setPageIndex(1);
-  };
+  const handleCloseDetail = () => {
+    setDetailOpen(false);
 
-  // ----------------------------------------------------------------------
-  // 分页
-  // ----------------------------------------------------------------------
-
-  const handleTableChange = (pagination: TablePaginationConfig) => {
-    setPageIndex(pagination.current || 1);
-    setPageSize(pagination.pageSize || DEFAULT_PAGE_SIZE);
+    setSelectedCounting(null);
   };
 
   // ----------------------------------------------------------------------
@@ -342,6 +518,7 @@ export default function InventoryCountingManagement() {
       title: "盘点数量",
       key: "Quantity",
       width: 110,
+      align: "right",
       render: (_, record) => {
         const quantity = (record.InventoryCountingDetails || []).reduce(
           (sum, item) => sum + item.Quantity,
@@ -355,7 +532,8 @@ export default function InventoryCountingManagement() {
       title: "创建人",
       dataIndex: "CreatedBy",
       key: "CreatedBy",
-      width: 110
+      width: 110,
+      render: (value: string) => value || "-"
     },
     {
       title: "创建时间",
@@ -363,12 +541,13 @@ export default function InventoryCountingManagement() {
       key: "CreatedDate",
       width: 170,
       render: (value: string) =>
-        value ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "-"
+        value ? dayjs(value).format(DATE_TIME_FORMAT) : "-"
     },
     {
       title: "审批状态",
       key: "ApprovalStatus",
       width: 110,
+      align: "center",
       render: (_, record) =>
         record.ApprovedOn ? (
           <Tag color="success" icon={<CheckCircleOutlined />}>
@@ -385,14 +564,14 @@ export default function InventoryCountingManagement() {
       key: "action",
       width: 240,
       fixed: "right",
-      align: "right",
+      align: "center",
       render: (_, record) => (
         <Space size={0}>
           <Button
-            type="text"
+            type="link"
             size="small"
             icon={<EyeOutlined />}
-            onClick={() => openDetail(record)}
+            onClick={() => handleOpenDetail(record)}
           >
             详情
           </Button>
@@ -405,12 +584,16 @@ export default function InventoryCountingManagement() {
                 onConfirm={() => handleApprove(record.Id)}
                 okText="确认审批"
                 cancelText="取消"
+                okButtonProps={{
+                  loading: approvingId === record.Id
+                }}
               >
                 <Button
-                  type="text"
+                  type="link"
                   size="small"
                   icon={<CheckCircleOutlined />}
                   loading={approvingId === record.Id}
+                  disabled={approvingId !== null && approvingId !== record.Id}
                 >
                   审批
                 </Button>
@@ -422,14 +605,18 @@ export default function InventoryCountingManagement() {
                 onConfirm={() => handleDelete(record.Id)}
                 okText="删除"
                 cancelText="取消"
-                okButtonProps={{ danger: true }}
+                okButtonProps={{
+                  danger: true,
+                  loading: deletingId === record.Id
+                }}
               >
                 <Button
-                  type="text"
+                  type="link"
                   size="small"
                   danger
                   icon={<DeleteOutlined />}
                   loading={deletingId === record.Id}
+                  disabled={deletingId !== null && deletingId !== record.Id}
                 >
                   删除
                 </Button>
@@ -452,8 +639,8 @@ export default function InventoryCountingManagement() {
       <div
         style={{
           display: "flex",
-          justifyContent: "space-between",
           alignItems: "center",
+          justifyContent: "space-between",
           flexWrap: "wrap",
           gap: 16,
           marginBottom: 24
@@ -490,11 +677,166 @@ export default function InventoryCountingManagement() {
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={openCreateModal}
+          onClick={handleOpenCreate}
         >
           新建盘点单
         </Button>
       </div>
+
+      {/* 查询条件 */}
+
+      <Card
+        title={
+          <Space>
+            <SearchOutlined />
+            <span>盘点单查询</span>
+          </Space>
+        }
+        variant="borderless"
+        style={{ marginBottom: 20 }}
+      >
+        <Space orientation="vertical" size={18} style={{ width: "100%" }}>
+          {/* 第一行：基础查询条件 */}
+
+          <Row gutter={[16, 16]}>
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>盘点单号</div>
+
+              <Input
+                allowClear
+                placeholder="请输入盘点单号"
+                value={
+                  (
+                    filters as InventoryCountingFilters & {
+                      IdText?: string;
+                    }
+                  ).IdText || ""
+                }
+                onChange={(event) => {
+                  const value = event.target.value;
+
+                  setFilters(
+                    (prev) =>
+                      ({
+                        ...prev,
+                        IdText: value
+                      }) as InventoryCountingFilters
+                  );
+                }}
+                onPressEnter={handleSearch}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>商品编码</div>
+
+              <Input
+                allowClear
+                placeholder="请输入商品编码"
+                value={filters.ItemCode}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    ItemCode: event.target.value || undefined
+                  }))
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>商品名称</div>
+
+              <Input
+                allowClear
+                placeholder="请输入商品名称"
+                value={filters.ItemName}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    ItemName: event.target.value || undefined
+                  }))
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>序列号 SN</div>
+
+              <Input
+                allowClear
+                placeholder="请输入序列号"
+                value={filters.Sn}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    Sn: event.target.value || undefined
+                  }))
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
+          </Row>
+
+          {/* 第二行：创建日期和操作按钮 */}
+
+          <Row gutter={[16, 12]} align="bottom">
+            <Col xs={24} md={15} lg={16}>
+              <div style={{ marginBottom: 8 }}>创建日期</div>
+
+              <RangePicker
+                style={{ width: "100%" }}
+                allowClear
+                format={DATE_FORMAT}
+                placeholder={["开始日期", "结束日期"]}
+                value={
+                  filters.StartDate && filters.EndDate
+                    ? [dayjs(filters.StartDate), dayjs(filters.EndDate)]
+                    : null
+                }
+                onChange={(dates) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    StartDate: dates?.[0]
+                      ? dates[0].format(DATE_FORMAT)
+                      : undefined,
+                    EndDate: dates?.[1]
+                      ? dates[1].format(DATE_FORMAT)
+                      : undefined
+                  }))
+                }
+              />
+            </Col>
+          </Row>
+
+          <Row justify="end">
+            <Space wrap>
+              <Button
+                type="primary"
+                icon={<SearchOutlined />}
+                onClick={handleSearch}
+                loading={loading}
+              >
+                查询
+              </Button>
+
+              <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                重置
+              </Button>
+
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={handleRefresh}
+                loading={loading}
+                disabled={!hasQueryConditions}
+              >
+                刷新
+              </Button>
+            </Space>
+          </Row>
+        </Space>
+      </Card>
 
       {/* 盘点单列表 */}
 
@@ -506,6 +848,8 @@ export default function InventoryCountingManagement() {
           }
         }}
       >
+        {/* 列表标题 */}
+
         <div
           style={{
             display: "flex",
@@ -525,106 +869,13 @@ export default function InventoryCountingManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchCountings}
+            onClick={handleRefresh}
           >
             刷新
           </Button>
         </div>
 
-        {/* 搜索区域 */}
-
-        <div
-          style={{
-            background: "#fafafa",
-            border: "1px solid #f0f0f0",
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 20
-          }}
-        >
-          <Row gutter={[12, 12]} align="middle">
-            <Col xs={24} sm={12} lg={6}>
-              <Input
-                allowClear
-                placeholder="盘点单号"
-                value={countingId}
-                onChange={(e) => {
-                  setCountingId(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} lg={6}>
-              <Input
-                allowClear
-                placeholder="商品编码"
-                value={itemCode}
-                onChange={(e) => {
-                  setItemCode(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} lg={6}>
-              <Input
-                allowClear
-                placeholder="商品名称"
-                value={itemName}
-                onChange={(e) => {
-                  setItemName(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} lg={6}>
-              <Input
-                allowClear
-                placeholder="序列号"
-                value={sn}
-                onChange={(e) => {
-                  setSn(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} lg={12}>
-              <DatePicker.RangePicker
-                style={{ width: "100%" }}
-                value={dateRange}
-                onChange={(value) => {
-                  setDateRange(value);
-                  setPageIndex(1);
-                }}
-                placeholder={["开始日期", "结束日期"]}
-              />
-            </Col>
-
-            <Col span={24}>
-              <Space>
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={() => {
-                    setPageIndex(1);
-                    fetchCountings();
-                  }}
-                >
-                  查询
-                </Button>
-
-                <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-                  重置
-                </Button>
-              </Space>
-            </Col>
-          </Row>
-        </div>
-
-        {/* 表格 */}
+        {/* 盘点单表格 */}
 
         <Table<InventoryCountingDto>
           rowKey="Id"
@@ -643,7 +894,15 @@ export default function InventoryCountingManagement() {
             showQuickJumper: true
           }}
           locale={{
-            emptyText: <Empty description="暂无盘点记录" />
+            emptyText: (
+              <Empty
+                description={
+                  hasQueryConditions(queryFilters)
+                    ? "暂无盘点记录"
+                    : "请填写查询条件后查询"
+                }
+              />
+            )
           }}
         />
       </Card>
@@ -653,41 +912,56 @@ export default function InventoryCountingManagement() {
       <Modal
         title="新建盘点单"
         open={modalOpen}
-        onCancel={() => {
-          if (!submitting) {
-            setModalOpen(false);
-            form.resetFields();
-          }
-        }}
+        onCancel={handleCloseCreate}
         onOk={handleCreate}
         confirmLoading={submitting}
         okText="创建"
         cancelText="取消"
         destroyOnHidden
         width={640}
+        maskClosable={!submitting}
+        closable={!submitting}
       >
         <Form
           form={form}
           layout="vertical"
           autoComplete="off"
           style={{ marginTop: 24 }}
+          initialValues={{
+            OrgCode: "",
+            Location: "",
+            SerialNumbers: "",
+            NeedApprove: false
+          }}
         >
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 label="组织编码"
                 name="OrgCode"
-                rules={[{ required: true, message: "请输入组织编码" }]}
+                rules={[
+                  {
+                    required: true,
+                    whitespace: true,
+                    message: "请输入组织编码"
+                  }
+                ]}
               >
-                <Input placeholder="请输入组织编码" />
+                <Input placeholder="请输入组织编码，例如 005" />
               </Form.Item>
             </Col>
 
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 label="库位"
                 name="Location"
-                rules={[{ required: true, message: "请输入库位" }]}
+                rules={[
+                  {
+                    required: true,
+                    whitespace: true,
+                    message: "请输入库位"
+                  }
+                ]}
               >
                 <Input placeholder="请输入盘点库位" />
               </Form.Item>
@@ -697,7 +971,13 @@ export default function InventoryCountingManagement() {
           <Form.Item
             label="盘点序列号"
             name="SerialNumbers"
-            rules={[{ required: true, message: "请输入盘点序列号" }]}
+            rules={[
+              {
+                required: true,
+                whitespace: true,
+                message: "请输入盘点序列号"
+              }
+            ]}
             extra="支持换行、空格、逗号、分号分隔多个序列号。"
           >
             <TextArea
@@ -707,22 +987,8 @@ export default function InventoryCountingManagement() {
             />
           </Form.Item>
 
-          <Form.Item
-            name="NeedApprove"
-            valuePropName="checked"
-            initialValue={false}
-          >
-            <label style={{ cursor: "pointer" }}>
-              <input
-                type="checkbox"
-                style={{ marginRight: 8 }}
-                defaultChecked={false}
-                onChange={(e) => {
-                  form.setFieldValue("NeedApprove", e.target.checked);
-                }}
-              />
-              创建后自动审批
-            </label>
+          <Form.Item name="NeedApprove" valuePropName="checked">
+            <Checkbox>创建后自动审批</Checkbox>
           </Form.Item>
 
           <Text type="secondary">
@@ -736,10 +1002,7 @@ export default function InventoryCountingManagement() {
       <InventoryCountingDetailModal
         open={detailOpen}
         counting={selectedCounting}
-        onClose={() => {
-          setDetailOpen(false);
-          setSelectedCounting(null);
-        }}
+        onClose={handleCloseDetail}
       />
     </div>
   );

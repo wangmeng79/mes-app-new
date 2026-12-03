@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -53,6 +54,20 @@ const { Title, Text } = Typography;
 const DEFAULT_PAGE_SIZE = 10;
 
 // ----------------------------------------------------------------------
+// 查询条件
+// ----------------------------------------------------------------------
+
+type PermissionFilters = {
+  Keyword: string;
+  Module: string;
+};
+
+const INITIAL_FILTERS: PermissionFilters = {
+  Keyword: "",
+  Module: ""
+};
+
+// ----------------------------------------------------------------------
 
 export default function PermissionManagement() {
   const navigate = useNavigate();
@@ -67,20 +82,46 @@ export default function PermissionManagement() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // 查询条件
-  const [keyword, setKeyword] = useState("");
-  const [module, setModule] = useState("");
+  // 当前正在编辑详情的权限 ID
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  // 查询条件：编辑中的条件
+  const [filters, setFilters] = useState<PermissionFilters>({
+    ...INITIAL_FILTERS
+  });
+
+  // 查询条件：实际生效的条件
+  const [queryFilters, setQueryFilters] = useState<PermissionFilters>({
+    ...INITIAL_FILTERS
+  });
 
   // 分页
   const [pageIndex, setPageIndex] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [total, setTotal] = useState(0);
 
+  // 刷新标识
+  const [refreshKey, setRefreshKey] = useState(0);
+
   // 弹窗
   const [modalOpen, setModalOpen] = useState(false);
 
   const [editingPermission, setEditingPermission] =
     useState<IPermissionItem | null>(null);
+
+  // ----------------------------------------------------------------------
+  // 更新查询条件
+  // ----------------------------------------------------------------------
+
+  const updateFilter = <K extends keyof PermissionFilters>(
+    key: K,
+    value: PermissionFilters[K]
+  ) => {
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value
+    }));
+  };
 
   // ----------------------------------------------------------------------
   // 查询权限
@@ -93,26 +134,53 @@ export default function PermissionManagement() {
       const result = await getPermissions({
         pageIndex,
         pageSize,
-        keyword: keyword.trim() || undefined,
-        module: module.trim() || undefined
+        keyword: queryFilters.Keyword.trim() || undefined,
+        module: queryFilters.Module.trim() || undefined
       });
 
-      setPermissions(result.Items);
-      setTotal(result.TotalCount);
+      setPermissions(result.Items || []);
+      setTotal(result.TotalCount || 0);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
-  }, [pageIndex, pageSize, keyword, module]);
+  }, [pageIndex, pageSize, queryFilters]);
+
+  // ----------------------------------------------------------------------
+  // 自动加载
+  // ----------------------------------------------------------------------
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      fetchPermissions();
-    }, 300);
+    void fetchPermissions();
+  }, [fetchPermissions, refreshKey]);
 
-    return () => window.clearTimeout(timer);
-  }, [fetchPermissions]);
+  // ----------------------------------------------------------------------
+  // 查询
+  // ----------------------------------------------------------------------
+
+  const handleSearch = () => {
+    setQueryFilters({ ...filters });
+    setPageIndex(1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 重置
+  // ----------------------------------------------------------------------
+
+  const handleReset = () => {
+    setFilters({ ...INITIAL_FILTERS });
+    setQueryFilters({ ...INITIAL_FILTERS });
+    setPageIndex(1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 刷新
+  // ----------------------------------------------------------------------
+
+  const handleRefresh = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
 
   // ----------------------------------------------------------------------
   // 新建权限
@@ -129,6 +197,7 @@ export default function PermissionManagement() {
 
   const openEditModal = async (record: IPermissionItem) => {
     setDetailLoading(true);
+    setEditingId(record.Id);
 
     try {
       const detail = await getPermission(record.Id);
@@ -139,6 +208,7 @@ export default function PermissionManagement() {
       message.error(getErrorMessage(error));
     } finally {
       setDetailLoading(false);
+      setEditingId(null);
     }
   };
 
@@ -165,7 +235,9 @@ export default function PermissionManagement() {
       setModalOpen(false);
       setEditingPermission(null);
 
-      await fetchPermissions();
+      // 保存成功后回到第一页
+      setPageIndex(1);
+      setRefreshKey((prev) => prev + 1);
     } catch (error) {
       message.error(getErrorMessage(error));
     } finally {
@@ -194,11 +266,11 @@ export default function PermissionManagement() {
 
       message.success("权限已删除");
 
-      // 当前页只有一条数据时，删除后返回上一页
+      // 当前页只有一条数据且不是第一页，返回上一页
       if (permissions.length === 1 && pageIndex > 1) {
         setPageIndex((prev) => prev - 1);
       } else {
-        await fetchPermissions();
+        setRefreshKey((prev) => prev + 1);
       }
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -206,22 +278,19 @@ export default function PermissionManagement() {
   };
 
   // ----------------------------------------------------------------------
-  // 搜索
-  // ----------------------------------------------------------------------
-
-  const resetFilters = () => {
-    setKeyword("");
-    setModule("");
-    setPageIndex(1);
-  };
-
-  // ----------------------------------------------------------------------
   // 分页
   // ----------------------------------------------------------------------
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
+    const nextPageSize = pagination.pageSize || DEFAULT_PAGE_SIZE;
+
+    if (nextPageSize !== pageSize) {
+      setPageSize(nextPageSize);
+      setPageIndex(1);
+      return;
+    }
+
     setPageIndex(pagination.current || 1);
-    setPageSize(pagination.pageSize || DEFAULT_PAGE_SIZE);
   };
 
   // ----------------------------------------------------------------------
@@ -295,7 +364,8 @@ export default function PermissionManagement() {
             type="text"
             size="small"
             icon={<EditOutlined />}
-            loading={detailLoading && false}
+            loading={detailLoading && editingId === record.Id}
+            disabled={detailLoading}
             onClick={() => openEditModal(record)}
           >
             编辑
@@ -309,7 +379,13 @@ export default function PermissionManagement() {
             cancelText="取消"
             okButtonProps={{ danger: true }}
           >
-            <Button type="text" size="small" danger icon={<DeleteOutlined />}>
+            <Button
+              type="text"
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              disabled={detailLoading}
+            >
               删除
             </Button>
           </Popconfirm>
@@ -324,7 +400,10 @@ export default function PermissionManagement() {
 
   return (
     <div style={{ paddingBottom: 24 }}>
+      {/* ================================================================ */}
       {/* 页面标题 */}
+      {/* ================================================================ */}
+
       <div
         style={{
           display: "flex",
@@ -332,7 +411,7 @@ export default function PermissionManagement() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: 16,
-          marginBottom: 24
+          marginBottom: 20
         }}
       >
         <Space align="center" size={12}>
@@ -356,6 +435,7 @@ export default function PermissionManagement() {
             <Title level={4} style={{ margin: 0 }}>
               权限管理
             </Title>
+
             <Text type="secondary" style={{ fontSize: 13 }}>
               管理系统权限、功能访问范围及角色授权
             </Text>
@@ -371,7 +451,88 @@ export default function PermissionManagement() {
         </Button>
       </div>
 
-      {/* 权限列表 */}
+      {/* ================================================================ */}
+      {/* 查询条件 Card */}
+      {/* ================================================================ */}
+
+      <Card
+        variant="borderless"
+        style={{ marginBottom: 16 }}
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
+      >
+        {/* 查询标题 */}
+
+        <div style={{ marginBottom: 20 }}>
+          <Space size={8}>
+            <SearchOutlined />
+
+            <Title level={5} style={{ margin: 0 }}>
+              权限查询
+            </Title>
+          </Space>
+        </div>
+
+        {/* 查询表单 */}
+
+        <Row gutter={[16, 16]} align="bottom">
+          <Col xs={24} sm={12} lg={8}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>关键词</Text>
+            </div>
+
+            <Input
+              allowClear
+              prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
+              placeholder="搜索权限编码、名称或描述"
+              value={filters.Keyword}
+              onChange={(e) => updateFilter("Keyword", e.target.value)}
+              onPressEnter={handleSearch}
+            />
+          </Col>
+
+          <Col xs={24} sm={12} lg={6}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>所属模块</Text>
+            </div>
+
+            <Input
+              allowClear
+              placeholder="请输入所属模块"
+              value={filters.Module}
+              onChange={(e) => updateFilter("Module", e.target.value)}
+              onPressEnter={handleSearch}
+            />
+          </Col>
+
+          <Col xs={24}>
+            <Row justify="end">
+              <Space>
+                <Button
+                  type="primary"
+                  icon={<SearchOutlined />}
+                  loading={loading}
+                  onClick={handleSearch}
+                >
+                  查询
+                </Button>
+
+                <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                  重置
+                </Button>
+              </Space>
+            </Row>
+          </Col>
+        </Row>
+      </Card>
+
+      {/* ================================================================ */}
+      {/* 权限列表 Card */}
+      {/* ================================================================ */}
+
       <Card
         variant="borderless"
         styles={{
@@ -381,6 +542,7 @@ export default function PermissionManagement() {
         }}
       >
         {/* 列表标题 */}
+
         <div
           style={{
             display: "flex",
@@ -388,7 +550,7 @@ export default function PermissionManagement() {
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 12,
-            marginBottom: 20
+            marginBottom: 16
           }}
         >
           <Title level={5} style={{ margin: 0 }}>
@@ -400,72 +562,20 @@ export default function PermissionManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchPermissions}
+            onClick={handleRefresh}
           >
             刷新
           </Button>
         </div>
 
-        {/* 搜索区域 */}
-        <div
-          style={{
-            background: "#fafafa",
-            border: "1px solid #f0f0f0",
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 20
-          }}
-        >
-          <Row gutter={[12, 12]} align="middle">
-            <Col xs={24} sm={12} lg={8}>
-              <Input
-                allowClear
-                prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
-                placeholder="搜索权限编码、名称或描述"
-                value={keyword}
-                onChange={(e) => {
-                  setKeyword(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
+        {/* 权限表格 */}
 
-            <Col xs={24} sm={8} lg={5}>
-              <Input
-                allowClear
-                placeholder="所属模块"
-                value={module}
-                onChange={(e) => {
-                  setModule(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={4} lg={11}>
-              <Space>
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={fetchPermissions}
-                >
-                  查询
-                </Button>
-
-                <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-                  重置
-                </Button>
-              </Space>
-            </Col>
-          </Row>
-        </div>
-
-        {/* 表格 */}
         <Table<IPermissionItem>
           rowKey="Id"
           columns={columns}
           dataSource={permissions}
           loading={loading}
+          scroll={{ x: 1100 }}
           onChange={handleTableChange}
           rowClassName={() => "permission-table-row"}
           pagination={{
@@ -483,7 +593,10 @@ export default function PermissionManagement() {
         />
       </Card>
 
+      {/* ================================================================ */}
       {/* 新建 / 编辑权限弹窗 */}
+      {/* ================================================================ */}
+
       <PermissionFormModal
         open={modalOpen}
         loading={submitting}

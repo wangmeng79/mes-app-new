@@ -20,7 +20,7 @@ import {
 import type { TableColumnsType, TablePaginationConfig } from "antd";
 
 import {
-    DeleteOutlined,
+  DeleteOutlined,
   FileTextOutlined,
   PlusOutlined,
   ReloadOutlined,
@@ -647,37 +647,30 @@ export default function WorkSheetManagement() {
                 }
               />
             </Col>
+          </Row>
 
-            <Col xs={24} md={9} lg={8}>
-              <Space
-                wrap
-                style={{
-                  width: "100%",
-                  justifyContent: "flex-end"
-                }}
+          <Row justify="end">
+            <Space wrap>
+              <Button
+                type="primary"
+                icon={<SearchOutlined />}
+                onClick={handleSearch}
+                loading={loading}
               >
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={handleSearch}
-                  loading={loading}
-                >
-                  查询
-                </Button>
+                查询
+              </Button>
 
-                <Button icon={<ReloadOutlined />} onClick={handleReset}>
-                  重置
-                </Button>
-
-                <Button
-                  icon={<ReloadOutlined />}
-                  onClick={handleRefresh}
-                  loading={loading}
-                >
-                  刷新
-                </Button>
-              </Space>
-            </Col>
+              <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                重置
+              </Button>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={handleRefresh}
+                loading={loading}
+              >
+                刷新
+              </Button>
+            </Space>
           </Row>
 
           {/* 查询说明 */}

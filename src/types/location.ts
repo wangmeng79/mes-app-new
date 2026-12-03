@@ -12,15 +12,13 @@ export const LocationType = {
   PendingRepair: 2,
 
   /** 待退库位 */
-  PendingReturn: 3,
+  PendingReturn: 3
 } as const;
-
 
 /**
  * 库位类型
  */
-export type LocationType =
-  (typeof LocationType)[keyof typeof LocationType];
+export type LocationType = (typeof LocationType)[keyof typeof LocationType];
 
 /**
  * 库位 DTO
@@ -73,6 +71,8 @@ export interface GetLocationsRequest {
  */
 export interface GetLocationsResponse {
   Success: boolean;
+
+  Message: string;
 
   TotalCount: number;
 

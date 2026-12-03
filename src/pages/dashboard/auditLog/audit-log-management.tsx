@@ -44,6 +44,24 @@ const { RangePicker } = DatePicker;
 
 const DEFAULT_PAGE_SIZE = 10;
 
+type AuditLogFilters = {
+  UserName: string;
+  Controller: string;
+  Module: string;
+  Operation: string;
+  HttpStatusCode?: number;
+  DateRange: [Dayjs | null, Dayjs | null] | null;
+};
+
+const INITIAL_FILTERS: AuditLogFilters = {
+  UserName: "",
+  Controller: "",
+  Module: "",
+  Operation: "",
+  HttpStatusCode: undefined,
+  DateRange: null
+};
+
 // ----------------------------------------------------------------------
 
 export default function AuditLogManagement() {
@@ -54,15 +72,15 @@ export default function AuditLogManagement() {
   const [logs, setLogs] = useState<IAuditLogListItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // 查询条件
-  const [userName, setUserName] = useState("");
-  const [controller, setController] = useState("");
-  const [module, setModule] = useState("");
-  const [operation, setOperation] = useState("");
-  const [httpStatusCode, setHttpStatusCode] = useState<number | undefined>();
-  const [dateRange, setDateRange] = useState<
-    [Dayjs | null, Dayjs | null] | null
-  >(null);
+  // 表单查询条件
+  const [filters, setFilters] = useState<AuditLogFilters>({
+    ...INITIAL_FILTERS
+  });
+
+  // 实际生效的查询条件
+  const [queryFilters, setQueryFilters] = useState<AuditLogFilters>({
+    ...INITIAL_FILTERS
+  });
 
   // 分页
   const [pageIndex, setPageIndex] = useState(1);
@@ -74,6 +92,31 @@ export default function AuditLogManagement() {
   const [selectedLogId, setSelectedLogId] = useState<number | null>(null);
 
   // ----------------------------------------------------------------------
+  // 查询参数
+  // ----------------------------------------------------------------------
+
+  const buildQueryParams = useCallback((): IAuditLogQuery => {
+    return {
+      UserName: queryFilters.UserName.trim() || undefined,
+      Controller: queryFilters.Controller.trim() || undefined,
+      Module: queryFilters.Module.trim() || undefined,
+      Operation: queryFilters.Operation.trim() || undefined,
+      HttpStatusCode: queryFilters.HttpStatusCode,
+
+      StartTime: queryFilters.DateRange?.[0]
+        ? queryFilters.DateRange[0].format("YYYY-MM-DDTHH:mm:ss")
+        : undefined,
+
+      EndTime: queryFilters.DateRange?.[1]
+        ? queryFilters.DateRange[1].format("YYYY-MM-DDTHH:mm:ss")
+        : undefined,
+
+      PageIndex: pageIndex,
+      PageSize: pageSize
+    };
+  }, [queryFilters, pageIndex, pageSize]);
+
+  // ----------------------------------------------------------------------
   // 查询日志
   // ----------------------------------------------------------------------
 
@@ -81,21 +124,7 @@ export default function AuditLogManagement() {
     setLoading(true);
 
     try {
-      const params: IAuditLogQuery = {
-        UserName: userName.trim() || undefined,
-        Controller: controller.trim() || undefined,
-        Module: module.trim() || undefined,
-        Operation: operation.trim() || undefined,
-        HttpStatusCode: httpStatusCode,
-        StartTime: dateRange?.[0]
-          ? dateRange[0].format("YYYY-MM-DDTHH:mm:ss")
-          : undefined,
-        EndTime: dateRange?.[1]
-          ? dateRange[1].format("YYYY-MM-DDTHH:mm:ss")
-          : undefined,
-        PageIndex: pageIndex,
-        PageSize: pageSize
-      };
+      const params = buildQueryParams();
 
       const result = await getAuditLogs(params);
 
@@ -106,38 +135,51 @@ export default function AuditLogManagement() {
     } finally {
       setLoading(false);
     }
-  }, [
-    userName,
-    controller,
-    module,
-    operation,
-    httpStatusCode,
-    dateRange,
-    pageIndex,
-    pageSize
-  ]);
+  }, [buildQueryParams]);
 
   useEffect(() => {
     void fetchLogs();
   }, [fetchLogs]);
 
   // ----------------------------------------------------------------------
-  // 搜索
+  // 更新查询条件
+  // ----------------------------------------------------------------------
+
+  const updateFilter = <K extends keyof AuditLogFilters>(
+    key: K,
+    value: AuditLogFilters[K]
+  ) => {
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+
+  // ----------------------------------------------------------------------
+  // 查询
   // ----------------------------------------------------------------------
 
   const handleSearch = () => {
+    setQueryFilters({ ...filters });
     setPageIndex(1);
-    void fetchLogs();
   };
 
-  const resetFilters = () => {
-    setUserName("");
-    setController("");
-    setModule("");
-    setOperation("");
-    setHttpStatusCode(undefined);
-    setDateRange(null);
+  // ----------------------------------------------------------------------
+  // 重置
+  // ----------------------------------------------------------------------
+
+  const handleReset = () => {
+    setFilters({ ...INITIAL_FILTERS });
+    setQueryFilters({ ...INITIAL_FILTERS });
     setPageIndex(1);
+  };
+
+  // ----------------------------------------------------------------------
+  // 刷新
+  // ----------------------------------------------------------------------
+
+  const handleRefresh = () => {
+    void fetchLogs();
   };
 
   // ----------------------------------------------------------------------
@@ -145,8 +187,16 @@ export default function AuditLogManagement() {
   // ----------------------------------------------------------------------
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
-    setPageIndex(pagination.current || 1);
-    setPageSize(pagination.pageSize || DEFAULT_PAGE_SIZE);
+    const nextPageSize = pagination.pageSize || DEFAULT_PAGE_SIZE;
+    const nextPageIndex = pagination.current || 1;
+
+    if (nextPageSize !== pageSize) {
+      setPageSize(nextPageSize);
+      setPageIndex(1);
+      return;
+    }
+
+    setPageIndex(nextPageIndex);
   };
 
   // ----------------------------------------------------------------------
@@ -158,6 +208,11 @@ export default function AuditLogManagement() {
     setDetailOpen(true);
   };
 
+  const closeDetail = () => {
+    setDetailOpen(false);
+    setSelectedLogId(null);
+  };
+
   // ----------------------------------------------------------------------
   // 表格列
   // ----------------------------------------------------------------------
@@ -167,7 +222,7 @@ export default function AuditLogManagement() {
       title: "用户",
       dataIndex: "UserName",
       key: "UserName",
-      width: 140,
+      width: 160,
       render: (value: string) => (
         <Space size={8}>
           <div
@@ -184,6 +239,7 @@ export default function AuditLogManagement() {
           >
             <FileSearchOutlined />
           </div>
+
           <Text strong>{value || "-"}</Text>
         </Space>
       )
@@ -192,7 +248,7 @@ export default function AuditLogManagement() {
       title: "客户端 IP",
       dataIndex: "ClientIpAddress",
       key: "ClientIpAddress",
-      width: 130,
+      width: 140,
       render: (value: string) => value || "-"
     },
     {
@@ -252,6 +308,7 @@ export default function AuditLogManagement() {
       render: (value: string) => (
         <Space size={6}>
           <ClockCircleOutlined style={{ color: "#8c8c8c" }} />
+
           <Text>
             {value ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "-"}
           </Text>
@@ -305,7 +362,10 @@ export default function AuditLogManagement() {
 
   return (
     <div style={{ paddingBottom: 24 }}>
+      {/* ================================================================ */}
       {/* 页面标题 */}
+      {/* ================================================================ */}
+
       <div
         style={{
           display: "flex",
@@ -313,7 +373,7 @@ export default function AuditLogManagement() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: 16,
-          marginBottom: 24
+          marginBottom: 20
         }}
       >
         <Space align="center" size={12}>
@@ -337,6 +397,7 @@ export default function AuditLogManagement() {
             <Title level={4} style={{ margin: 0 }}>
               审计日志
             </Title>
+
             <Text type="secondary" style={{ fontSize: 13 }}>
               查看系统用户操作记录、请求信息及异常情况
             </Text>
@@ -344,9 +405,164 @@ export default function AuditLogManagement() {
         </Space>
       </div>
 
-      {/* 日志列表 */}
-      <Card variant="borderless" styles={{ body: { padding: 20 } }}>
+      {/* ================================================================ */}
+      {/* 查询条件 Card */}
+      {/* ================================================================ */}
+
+      <Card
+        variant="borderless"
+        style={{ marginBottom: 16 }}
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
+      >
+        {/* 查询标题 */}
+
+        <div style={{ marginBottom: 20 }}>
+          <Space size={8}>
+            <SearchOutlined />
+
+            <Title level={5} style={{ margin: 0 }}>
+              审计日志查询
+            </Title>
+          </Space>
+        </div>
+
+        {/* 查询表单 */}
+
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>用户名</Text>
+            </div>
+
+            <Input
+              allowClear
+              placeholder="请输入用户名"
+              value={filters.UserName}
+              onChange={(e) => updateFilter("UserName", e.target.value)}
+              onPressEnter={handleSearch}
+            />
+          </Col>
+
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>控制器</Text>
+            </div>
+
+            <Input
+              allowClear
+              placeholder="请输入控制器"
+              value={filters.Controller}
+              onChange={(e) => updateFilter("Controller", e.target.value)}
+              onPressEnter={handleSearch}
+            />
+          </Col>
+
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>业务模块</Text>
+            </div>
+
+            <Input
+              allowClear
+              placeholder="请输入业务模块"
+              value={filters.Module}
+              onChange={(e) => updateFilter("Module", e.target.value)}
+              onPressEnter={handleSearch}
+            />
+          </Col>
+
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>操作名称</Text>
+            </div>
+
+            <Input
+              allowClear
+              placeholder="请输入操作名称"
+              value={filters.Operation}
+              onChange={(e) => updateFilter("Operation", e.target.value)}
+              onPressEnter={handleSearch}
+            />
+          </Col>
+
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>HTTP 状态码</Text>
+            </div>
+
+            <Select
+              allowClear
+              placeholder="请选择 HTTP 状态码"
+              style={{ width: "100%" }}
+              value={filters.HttpStatusCode}
+              onChange={(value) => updateFilter("HttpStatusCode", value)}
+              options={[
+                { label: "200 - 成功", value: 200 },
+                { label: "400 - 请求错误", value: 400 },
+                { label: "401 - 未授权", value: 401 },
+                { label: "403 - 禁止访问", value: 403 },
+                { label: "404 - 不存在", value: 404 },
+                { label: "500 - 服务器异常", value: 500 }
+              ]}
+            />
+          </Col>
+
+          <Col xs={24} sm={24} md={16} lg={10}>
+            <div style={{ marginBottom: 6 }}>
+              <Text>执行时间</Text>
+            </div>
+
+            <RangePicker
+              showTime
+              style={{ width: "100%" }}
+              value={filters.DateRange}
+              format="YYYY-MM-DD HH:mm:ss"
+              placeholder={["开始时间", "结束时间"]}
+              onChange={(values) => updateFilter("DateRange", values)}
+            />
+          </Col>
+
+          {/* 查询按钮 */}
+
+          <Col xs={24}>
+            <Row justify="end">
+              <Space>
+                <Button
+                  type="primary"
+                  icon={<SearchOutlined />}
+                  loading={loading}
+                  onClick={handleSearch}
+                >
+                  查询
+                </Button>
+
+                <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                  重置
+                </Button>
+              </Space>
+            </Row>
+          </Col>
+        </Row>
+      </Card>
+
+      {/* ================================================================ */}
+      {/* 数据列表 Card */}
+      {/* ================================================================ */}
+
+      <Card
+        variant="borderless"
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
+      >
         {/* 列表标题 */}
+
         <div
           style={{
             display: "flex",
@@ -354,7 +570,7 @@ export default function AuditLogManagement() {
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 12,
-            marginBottom: 20
+            marginBottom: 16
           }}
         >
           <Title level={5} style={{ margin: 0 }}>
@@ -366,125 +582,14 @@ export default function AuditLogManagement() {
             size="small"
             icon={<ReloadOutlined />}
             loading={loading}
-            onClick={fetchLogs}
+            onClick={handleRefresh}
           >
             刷新
           </Button>
         </div>
 
-        {/* 搜索区域 */}
-        <div
-          style={{
-            background: "#fafafa",
-            border: "1px solid #f0f0f0",
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 20
-          }}
-        >
-          <Row gutter={[12, 12]}>
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <Input
-                allowClear
-                placeholder="用户名"
-                value={userName}
-                onChange={(e) => {
-                  setUserName(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
+        {/* 数据表格 */}
 
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <Input
-                allowClear
-                placeholder="控制器"
-                value={controller}
-                onChange={(e) => {
-                  setController(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <Input
-                allowClear
-                placeholder="业务模块"
-                value={module}
-                onChange={(e) => {
-                  setModule(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <Input
-                allowClear
-                placeholder="操作名称"
-                value={operation}
-                onChange={(e) => {
-                  setOperation(e.target.value);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <Select
-                allowClear
-                placeholder="HTTP 状态码"
-                style={{ width: "100%" }}
-                value={httpStatusCode}
-                onChange={(value) => {
-                  setHttpStatusCode(value);
-                  setPageIndex(1);
-                }}
-                options={[
-                  { label: "200 - 成功", value: 200 },
-                  { label: "400 - 请求错误", value: 400 },
-                  { label: "401 - 未授权", value: 401 },
-                  { label: "403 - 禁止访问", value: 403 },
-                  { label: "404 - 不存在", value: 404 },
-                  { label: "500 - 服务器异常", value: 500 }
-                ]}
-              />
-            </Col>
-
-            <Col xs={24} sm={24} md={16} lg={10}>
-              <RangePicker
-                showTime
-                style={{ width: "100%" }}
-                value={dateRange}
-                format="YYYY-MM-DD HH:mm:ss"
-                placeholder={["开始时间（北京时间）", "结束时间（北京时间）"]}
-                onChange={(values) => {
-                  setDateRange(values);
-                  setPageIndex(1);
-                }}
-              />
-            </Col>
-
-            <Col xs={24} lg={8}>
-              <Space>
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={handleSearch}
-                >
-                  查询
-                </Button>
-
-                <Button icon={<ReloadOutlined />} onClick={resetFilters}>
-                  重置
-                </Button>
-              </Space>
-            </Col>
-          </Row>
-        </div>
-
-        {/* 日志表格 */}
         <Table<IAuditLogListItem>
           rowKey="Id"
           columns={columns}
@@ -507,14 +612,14 @@ export default function AuditLogManagement() {
         />
       </Card>
 
-      {/* 日志详情 */}
+      {/* ================================================================ */}
+      {/* 详情弹窗 */}
+      {/* ================================================================ */}
+
       <AuditLogDetailModal
         open={detailOpen}
         logId={selectedLogId}
-        onClose={() => {
-          setDetailOpen(false);
-          setSelectedLogId(null);
-        }}
+        onClose={closeDetail}
       />
     </div>
   );
