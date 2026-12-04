@@ -26,6 +26,7 @@ import {
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
+  UnorderedListOutlined,
   UserOutlined
 } from "@ant-design/icons";
 
@@ -561,6 +562,11 @@ export default function EmployeeManagement() {
         }
         variant="borderless"
         style={{ marginBottom: 20 }}
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
       >
         <Space orientation="vertical" size={18} style={{ width: "100%" }}>
           {/* 第一行：基础查询条件 */}
@@ -650,13 +656,19 @@ export default function EmployeeManagement() {
                 </Button>
               </Space>
             </Col>
-          </Row>         
+          </Row>
         </Space>
       </Card>
 
       {/* 员工列表 */}
 
       <Card
+        title={
+          <Space>
+            <UnorderedListOutlined />
+            <span>员工列表</span>
+          </Space>
+        }
         variant="borderless"
         styles={{
           body: {
@@ -664,33 +676,7 @@ export default function EmployeeManagement() {
           }
         }}
       >
-        {/* 列表标题 */}
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 20
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            员工列表
-          </Title>
-
-          <Button
-            type="text"
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={loading}
-            onClick={handleRefresh}
-          >
-            刷新
-          </Button>
-        </div>
-
+      
         {/* 员工表格 */}
 
         <Table<EmployeeDto>

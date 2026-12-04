@@ -29,7 +29,8 @@ import {
   InboxOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SearchOutlined
+  SearchOutlined,
+  UnorderedListOutlined
 } from "@ant-design/icons";
 
 import dayjs from "dayjs";
@@ -693,6 +694,11 @@ export default function InventoryCountingManagement() {
           </Space>
         }
         variant="borderless"
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
         style={{ marginBottom: 20 }}
       >
         <Space orientation="vertical" size={18} style={{ width: "100%" }}>
@@ -781,7 +787,7 @@ export default function InventoryCountingManagement() {
 
           {/* 第二行：创建日期和操作按钮 */}
 
-          <Row gutter={[16, 12]} align="bottom">
+          <Row gutter={[16, 16]} align="bottom">
             <Col xs={24} md={15} lg={16}>
               <div style={{ marginBottom: 8 }}>创建日期</div>
 
@@ -841,6 +847,12 @@ export default function InventoryCountingManagement() {
       {/* 盘点单列表 */}
 
       <Card
+        title={
+          <Space>
+            <UnorderedListOutlined />
+            <span>盘点单列表</span>
+          </Space>
+        }
         variant="borderless"
         styles={{
           body: {
@@ -848,33 +860,6 @@ export default function InventoryCountingManagement() {
           }
         }}
       >
-        {/* 列表标题 */}
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 20
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            盘点单列表
-          </Title>
-
-          <Button
-            type="text"
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={loading}
-            onClick={handleRefresh}
-          >
-            刷新
-          </Button>
-        </div>
-
         {/* 盘点单表格 */}
 
         <Table<InventoryCountingDto>

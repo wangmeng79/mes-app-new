@@ -25,7 +25,8 @@ import {
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
-  SafetyOutlined
+  SafetyOutlined,
+  UnorderedListOutlined
 } from "@ant-design/icons";
 
 import { getRoles, createRole, deleteRole } from "src/api/role";
@@ -161,13 +162,6 @@ export default function RoleManagement() {
     setPageIndex(1);
   };
 
-  // ----------------------------------------------------------------------
-  // 刷新
-  // ----------------------------------------------------------------------
-
-  const handleRefresh = () => {
-    setRefreshKey((prev) => prev + 1);
-  };
 
   // ----------------------------------------------------------------------
   // 新建角色
@@ -401,25 +395,20 @@ export default function RoleManagement() {
       {/* ================================================================ */}
 
       <Card
+        title={
+          <Space>
+            <SearchOutlined />
+            <span>角色查询</span>
+          </Space>
+        }
         variant="borderless"
-        style={{ marginBottom: 16 }}
+        style={{ marginBottom: 20 }}
         styles={{
           body: {
             padding: 20
           }
         }}
-      >
-        {/* 查询标题 */}
-
-        <div style={{ marginBottom: 20 }}>
-          <Space size={8}>
-            <SearchOutlined />
-
-            <Title level={5} style={{ margin: 0 }}>
-              角色查询
-            </Title>
-          </Space>
-        </div>
+      >      
 
         {/* 查询表单 */}
 
@@ -465,6 +454,12 @@ export default function RoleManagement() {
       {/* ================================================================ */}
 
       <Card
+        title={
+          <Space>
+            <UnorderedListOutlined />
+            <span>角色列表</span>
+          </Space>
+        }
         variant="borderless"
         styles={{
           body: {
@@ -472,33 +467,6 @@ export default function RoleManagement() {
           }
         }}
       >
-        {/* 列表标题 */}
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 16
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            角色列表
-          </Title>
-
-          <Button
-            type="text"
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={loading}
-            onClick={handleRefresh}
-          >
-            刷新
-          </Button>
-        </div>
-
         {/* 角色表格 */}
 
         <Table<IRoleItem>

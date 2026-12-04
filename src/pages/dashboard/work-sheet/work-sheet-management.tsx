@@ -20,6 +20,7 @@ import {
 import type { TableColumnsType, TablePaginationConfig } from "antd";
 
 import {
+  BarChartOutlined,
   DeleteOutlined,
   FileTextOutlined,
   PlusOutlined,
@@ -685,6 +686,12 @@ export default function WorkSheetManagement() {
 
       {/* 工时记录列表 */}
       <Card
+        title={
+          <Space>
+            <BarChartOutlined />
+            <span>工时记录列表</span>
+          </Space>
+        }
         variant="borderless"
         styles={{
           body: {
@@ -692,32 +699,7 @@ export default function WorkSheetManagement() {
           }
         }}
       >
-        {/* 列表标题 */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 20
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            工时记录列表
-          </Title>
-
-          <Button
-            type="text"
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={loading}
-            onClick={handleRefresh}
-          >
-            刷新
-          </Button>
-        </div>
-
+      
         {/* 工时记录表格 */}
         <Table<IWorkSheetItem>
           rowKey="Id"

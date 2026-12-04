@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { 
+import {
   AuditOutlined,
   ArrowRightOutlined,
   BarcodeOutlined,
@@ -12,10 +12,11 @@ import {
   TagsOutlined,
   TeamOutlined,
   ToolOutlined,
-  UserOutlined
+  UserOutlined,
+  AppstoreOutlined
 } from "@ant-design/icons";
 
-import {  Card, Col, Row, Space, Tag, Typography } from "antd";
+import { Card, Col, Row, Space, Tag, Typography } from "antd";
 
 import { useNavigate } from "react-router-dom";
 
@@ -26,7 +27,7 @@ import dayjs from "dayjs";
 const { Title, Text } = Typography;
 
 // ----------------------------------------------------------------------
-// 业务模块类型
+// Types
 // ----------------------------------------------------------------------
 
 interface HomeModule {
@@ -41,21 +42,19 @@ interface HomeModuleGroup {
   description: string;
   icon: React.ReactNode;
   color: string;
-  background: string;
   modules: HomeModule[];
 }
 
 // ----------------------------------------------------------------------
-// 首页业务模块配置
+// Module configuration
 // ----------------------------------------------------------------------
 
 const MODULE_GROUPS: HomeModuleGroup[] = [
   {
     title: "生产管理",
-    description: "生产工时及报工业务",
+    description: "生产执行、工时及报工业务",
     icon: <ToolOutlined />,
     color: "#1677ff",
-    background: "#e6f4ff",
     modules: [
       {
         title: "工时管理",
@@ -73,10 +72,9 @@ const MODULE_GROUPS: HomeModuleGroup[] = [
   },
   {
     title: "基础资料",
-    description: "维护 MES 业务基础信息",
+    description: "MES 业务基础信息维护",
     icon: <DatabaseOutlined />,
     color: "#722ed1",
-    background: "#f9f0ff",
     modules: [
       {
         title: "员工管理",
@@ -103,7 +101,6 @@ const MODULE_GROUPS: HomeModuleGroup[] = [
     description: "库存业务及交易记录管理",
     icon: <DatabaseOutlined />,
     color: "#08979c",
-    background: "#e6fffb",
     modules: [
       {
         title: "库存盘点",
@@ -127,10 +124,9 @@ const MODULE_GROUPS: HomeModuleGroup[] = [
   },
   {
     title: "系统管理",
-    description: "系统用户及安全权限管理",
+    description: "系统用户、安全及权限管理",
     icon: <SafetyCertificateOutlined />,
     color: "#d48806",
-    background: "#fff7e6",
     modules: [
       {
         title: "用户管理",
@@ -160,33 +156,31 @@ const MODULE_GROUPS: HomeModuleGroup[] = [
   }
 ];
 
-
+// ----------------------------------------------------------------------
+// Home page
 // ----------------------------------------------------------------------
 
 export default function HomePage() {
   const navigate = useNavigate();
 
-  const currentDate = useMemo(() => {
-    return dayjs().format("YYYY年MM月DD日");
-  }, []);
+  const currentDate = useMemo(() => dayjs(), []);
 
-  const weekDay = useMemo(() => {
-    return dayjs().format("dddd");
-  }, []);
-
-  const moduleCount = MODULE_GROUPS.reduce(
-    (total, group) => total + group.modules.length,
-    0
+  const moduleCount = useMemo(
+    () =>
+      MODULE_GROUPS.reduce((total, group) => total + group.modules.length, 0),
+    []
   );
 
-  // --------------------------------------------------------------------
-  // Render
-  // --------------------------------------------------------------------
-
   return (
-    <div style={{ paddingBottom: 24 }}>
+    <div
+      style={{
+        paddingBottom: 32,
+        maxWidth: 1600,
+        margin: "0 auto"
+      }}
+    >
       {/* -------------------------------------------------- */}
-      {/* 欢迎区域 */}
+      {/* Welcome */}
       {/* -------------------------------------------------- */}
 
       <Card
@@ -194,24 +188,23 @@ export default function HomePage() {
         style={{
           marginBottom: 24,
           borderRadius: 12,
-          overflow: "hidden",
-          background:
-            "linear-gradient(120deg, #e6f4ff 0%, #f0f5ff 55%, #ffffff 100%)"
+          background: "#f0f5ff",
+          overflow: "hidden"
         }}
         styles={{
           body: {
-            padding: "30px 32px"
+            padding: "28px 32px"
           }
         }}
       >
-        <Row align="middle" justify="space-between" gutter={[24, 24]}>
+        <Row align="middle" justify="space-between" gutter={[24, 20]}>
           <Col xs={24} md={16}>
-            <Space direction="vertical" size={12}>
-              <Space align="center">
+            <Space direction="vertical" size={14}>
+              <Space align="center" size={10}>
                 <HomeOutlined
                   style={{
-                    fontSize: 20,
-                    color: "#1677ff"
+                    color: "#1677ff",
+                    fontSize: 18
                   }}
                 />
 
@@ -219,11 +212,11 @@ export default function HomePage() {
                   strong
                   style={{
                     color: "#1677ff",
-                    fontSize: 13,
-                    letterSpacing: 1
+                    fontSize: 12,
+                    letterSpacing: 1.5
                   }}
                 >
-                  MES MANAGEMENT SYSTEM
+                  MES WORKSPACE
                 </Text>
 
                 <Tag color="blue">工作台</Tag>
@@ -233,14 +226,20 @@ export default function HomePage() {
                 level={2}
                 style={{
                   margin: 0,
-                  color: "#1f1f1f"
+                  color: "#1d2129",
+                  fontWeight: 600
                 }}
               >
-                MES 业务工作台
+                欢迎使用 MES 管理系统
               </Title>
 
-              <Text type="secondary">
-                欢迎使用制造执行管理系统，统一管理生产、 仓储及业务交易。
+              <Text
+                type="secondary"
+                style={{
+                  fontSize: 14
+                }}
+              >
+                统一管理生产执行、仓储物流及业务交易， 提升企业数字化管理效率。
               </Text>
             </Space>
           </Col>
@@ -252,31 +251,28 @@ export default function HomePage() {
                 paddingRight: 8
               }}
             >
-              <Text type="secondary">今天是</Text>
+              <Text type="secondary">{currentDate.format("YYYY年MM月")}</Text>
 
               <Title
-                level={1}
                 style={{
+                  fontSize: 48,
+                  lineHeight: 1.2,
                   margin: "4px 0",
                   color: "#1677ff",
-                  fontSize: 42
+                  fontWeight: 600
                 }}
               >
-                {dayjs().format("DD")}
+                {currentDate.format("DD")}
               </Title>
 
-              <Title
-                level={5}
+              <Text
+                type="secondary"
                 style={{
-                  margin: 0,
-                  color: "#595959"
+                  fontSize: 13
                 }}
               >
-                {dayjs().format("YYYY年MM月")}
-              </Title>
-
-              <Text type="secondary">
-                {weekDay} · {currentDate}
+                {currentDate.format("dddd")} ·{" "}
+                {currentDate.format("YYYY-MM-DD")}
               </Text>
             </div>
           </Col>
@@ -284,34 +280,205 @@ export default function HomePage() {
       </Card>
 
       {/* -------------------------------------------------- */}
-      {/* 业务模块 */}
+      {/* Overview */}
       {/* -------------------------------------------------- */}
 
-      <div style={{ marginBottom: 28 }}>
+      <Row
+        gutter={[16, 16]}
+        style={{
+          marginBottom: 30
+        }}
+      >
+        <Col xs={24} sm={8}>
+          <Card
+            variant="borderless"
+            style={{
+              borderRadius: 10
+            }}
+            styles={{
+              body: {
+                padding: "18px 22px"
+              }
+            }}
+          >
+            <Space align="center" size={16}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 10,
+                  background: "#e6f4ff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#1677ff",
+                  fontSize: 21
+                }}
+              >
+                <AppstoreOutlined />
+              </div>
+
+              <div>
+                <Text type="secondary">业务领域</Text>
+
+                <Title
+                  level={3}
+                  style={{
+                    margin: 0,
+                    fontWeight: 600
+                  }}
+                >
+                  {MODULE_GROUPS.length}
+                </Title>
+              </div>
+            </Space>
+          </Card>
+        </Col>
+
+        <Col xs={24} sm={8}>
+          <Card
+            variant="borderless"
+            style={{
+              borderRadius: 10
+            }}
+            styles={{
+              body: {
+                padding: "18px 22px"
+              }
+            }}
+          >
+            <Space align="center" size={16}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 10,
+                  background: "#e6fffb",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#08979c",
+                  fontSize: 21
+                }}
+              >
+                <DatabaseOutlined />
+              </div>
+
+              <div>
+                <Text type="secondary">功能模块</Text>
+
+                <Title
+                  level={3}
+                  style={{
+                    margin: 0,
+                    fontWeight: 600
+                  }}
+                >
+                  {moduleCount}
+                </Title>
+              </div>
+            </Space>
+          </Card>
+        </Col>
+
+        <Col xs={24} sm={8}>
+          <Card
+            variant="borderless"
+            style={{
+              borderRadius: 10
+            }}
+            styles={{
+              body: {
+                padding: "18px 22px"
+              }
+            }}
+          >
+            <Space align="center" size={16}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 10,
+                  background: "#f9f0ff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#722ed1",
+                  fontSize: 21
+                }}
+              >
+                <SafetyCertificateOutlined />
+              </div>
+
+              <div>
+                <Text type="secondary">系统平台</Text>
+
+                <Title
+                  level={3}
+                  style={{
+                    margin: 0,
+                    fontWeight: 600
+                  }}
+                >
+                  MES
+                </Title>
+              </div>
+            </Space>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* -------------------------------------------------- */}
+      {/* Business applications */}
+      {/* -------------------------------------------------- */}
+
+      <div>
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
             marginBottom: 18
           }}
         >
           <div>
-            <Title level={4} style={{ margin: 0 }}>
-              业务模块
+            <Title
+              level={4}
+              style={{
+                margin: 0,
+                fontWeight: 600
+              }}
+            >
+              业务应用
             </Title>
 
-            <Text type="secondary">按业务领域组织系统功能</Text>
+            <Text
+              type="secondary"
+              style={{
+                fontSize: 13
+              }}
+            >
+              按业务领域组织系统功能，快速访问业务应用
+            </Text>
           </div>
 
-          <Tag color="blue">
-            {MODULE_GROUPS.length} 个业务领域 · {moduleCount} 个功能
-          </Tag>
+          <Text
+            type="secondary"
+            style={{
+              fontSize: 12
+            }}
+          >
+            共 {moduleCount} 个应用
+          </Text>
         </div>
 
-        <Space orientation="vertical" size={20} style={{ width: "100%" }}>
+        <Space
+          direction="vertical"
+          size={16}
+          style={{
+            width: "100%"
+          }}
+        >
           {MODULE_GROUPS.map((group) => (
             <Card
               key={group.title}
@@ -321,17 +488,17 @@ export default function HomePage() {
               }}
               styles={{
                 body: {
-                  padding: 20
+                  padding: "22px 24px"
                 }
               }}
             >
-              {/* 模块分组标题 */}
+              {/* Group header */}
 
               <div
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 12,
+                  gap: 14,
                   marginBottom: 20
                 }}
               >
@@ -343,7 +510,7 @@ export default function HomePage() {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    background: group.background,
+                    background: `${group.color}12`,
                     color: group.color,
                     fontSize: 20
                   }}
@@ -351,32 +518,54 @@ export default function HomePage() {
                   {group.icon}
                 </div>
 
-                <div>
-                  <Title level={5} style={{ margin: 0 }}>
+                <div
+                  style={{
+                    flex: 1,
+                    minWidth: 0
+                  }}
+                >
+                  <Title
+                    level={5}
+                    style={{
+                      margin: 0,
+                      fontWeight: 600
+                    }}
+                  >
                     {group.title}
                   </Title>
 
-                  <Text type="secondary" style={{ fontSize: 12 }}>
+                  <Text
+                    type="secondary"
+                    style={{
+                      fontSize: 12
+                    }}
+                  >
                     {group.description}
                   </Text>
                 </div>
 
-                <div style={{ marginLeft: "auto" }}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    {group.modules.length} 个功能
-                  </Text>
-                </div>
+                <Tag
+                  bordered={false}
+                  style={{
+                    color: group.color,
+                    background: `${group.color}12`,
+                    marginInlineEnd: 0
+                  }}
+                >
+                  {group.modules.length} 个应用
+                </Tag>
               </div>
 
-              {/* 模块入口 */}
+              {/* Module cards */}
 
-              <Row gutter={[12, 12]}>
+              <Row gutter={[14, 14]}>
                 {group.modules.map((module) => (
                   <Col
+                    key={module.path}
                     xs={24}
                     sm={12}
+                    md={8}
                     lg={group.modules.length === 4 ? 6 : 8}
-                    key={module.path}
                   >
                     <Card
                       hoverable
@@ -385,36 +574,60 @@ export default function HomePage() {
                       style={{
                         height: "100%",
                         borderRadius: 8,
-                        borderColor: "#f0f0f0"
+                        borderColor: "#f0f0f0",
+                        transition: "all 0.2s ease"
                       }}
                       styles={{
                         body: {
-                          padding: 16
+                          padding: 18
                         }
                       }}
                     >
                       <Space
-                        orientation="vertical"
-                        size={12}
-                        style={{ width: "100%" }}
+                        direction="vertical"
+                        size={14}
+                        style={{
+                          width: "100%"
+                        }}
                       >
                         <div
                           style={{
-                            fontSize: 22,
-                            color: group.color
+                            width: 38,
+                            height: 38,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderRadius: 8,
+                            background: `${group.color}12`,
+                            color: group.color,
+                            fontSize: 19
                           }}
                         >
                           {module.icon}
                         </div>
 
                         <div>
-                          <Text strong>{module.title}</Text>
+                          <Text
+                            strong
+                            style={{
+                              fontSize: 14,
+                              color: "#262626"
+                            }}
+                          >
+                            {module.title}
+                          </Text>
 
-                          <div style={{ marginTop: 6 }}>
+                          <div
+                            style={{
+                              marginTop: 7,
+                              minHeight: 36
+                            }}
+                          >
                             <Text
                               type="secondary"
                               style={{
-                                fontSize: 12
+                                fontSize: 12,
+                                lineHeight: 1.6
                               }}
                             >
                               {module.description}
@@ -425,7 +638,10 @@ export default function HomePage() {
                         <div
                           style={{
                             display: "flex",
-                            justifyContent: "flex-end"
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            paddingTop: 8,
+                            borderTop: "1px solid #f5f5f5"
                           }}
                         >
                           <Text
@@ -434,8 +650,15 @@ export default function HomePage() {
                               fontSize: 12
                             }}
                           >
-                            进入 <ArrowRightOutlined />
+                            进入应用
                           </Text>
+
+                          <ArrowRightOutlined
+                            style={{
+                              fontSize: 12,
+                              color: group.color
+                            }}
+                          />
                         </div>
                       </Space>
                     </Card>
@@ -445,6 +668,27 @@ export default function HomePage() {
             </Card>
           ))}
         </Space>
+      </div>
+
+      {/* -------------------------------------------------- */}
+      {/* Footer */}
+      {/* -------------------------------------------------- */}
+
+      <div
+        style={{
+          textAlign: "center",
+          marginTop: 30,
+          padding: "12px 0"
+        }}
+      >
+        <Text
+          type="secondary"
+          style={{
+            fontSize: 12
+          }}
+        >
+          MES Management System
+        </Text>
       </div>
     </div>
   );

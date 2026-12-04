@@ -27,7 +27,8 @@ import {
   EnvironmentOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SearchOutlined
+  SearchOutlined,
+  UnorderedListOutlined
 } from "@ant-design/icons";
 
 import {
@@ -655,6 +656,11 @@ export default function LocationManagement() {
         }
         variant="borderless"
         style={{ marginBottom: 20 }}
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
       >
         <Space orientation="vertical" size={18} style={{ width: "100%" }}>
           {/* 第一行：基础查询条件 */}
@@ -715,13 +721,19 @@ export default function LocationManagement() {
                 刷新
               </Button>
             </Space>
-          </Row>        
+          </Row>
         </Space>
       </Card>
 
       {/* 库位列表 */}
 
       <Card
+        title={
+          <Space>
+            <UnorderedListOutlined />
+            <span>库位列表</span>
+          </Space>
+        }
         variant="borderless"
         styles={{
           body: {
@@ -729,34 +741,6 @@ export default function LocationManagement() {
           }
         }}
       >
-        {/* 列表标题 */}
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 20
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            库位列表
-          </Title>
-
-          <Button
-            type="text"
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={loading}
-            disabled={!hasQueryConditions}
-            onClick={handleRefresh}
-          >
-            刷新
-          </Button>
-        </div>
-
         {/* 库位表格 */}
 
         <Table<ILocationItem>

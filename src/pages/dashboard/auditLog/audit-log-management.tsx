@@ -24,7 +24,8 @@ import {
   ReloadOutlined,
   SearchOutlined,
   FileSearchOutlined,
-  ExclamationCircleOutlined
+  ExclamationCircleOutlined,
+  UnorderedListOutlined
 } from "@ant-design/icons";
 
 import dayjs, { type Dayjs } from "dayjs";
@@ -410,26 +411,20 @@ export default function AuditLogManagement() {
       {/* ================================================================ */}
 
       <Card
+        title={
+          <Space>
+            <SearchOutlined />
+            <span>审计日志查询</span>
+          </Space>
+        }
         variant="borderless"
-        style={{ marginBottom: 16 }}
+        style={{ marginBottom: 20 }}
         styles={{
           body: {
             padding: 20
           }
         }}
       >
-        {/* 查询标题 */}
-
-        <div style={{ marginBottom: 20 }}>
-          <Space size={8}>
-            <SearchOutlined />
-
-            <Title level={5} style={{ margin: 0 }}>
-              审计日志查询
-            </Title>
-          </Space>
-        </div>
-
         {/* 查询表单 */}
 
         <Row gutter={[16, 16]}>
@@ -543,6 +538,13 @@ export default function AuditLogManagement() {
                 <Button icon={<ReloadOutlined />} onClick={handleReset}>
                   重置
                 </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  loading={loading}
+                  onClick={handleRefresh}
+                >
+                  刷新
+                </Button>
               </Space>
             </Row>
           </Col>
@@ -554,6 +556,12 @@ export default function AuditLogManagement() {
       {/* ================================================================ */}
 
       <Card
+        title={
+          <Space>
+            <UnorderedListOutlined />
+            <span>审计日志列表</span>
+          </Space>
+        }
         variant="borderless"
         styles={{
           body: {
@@ -561,32 +569,7 @@ export default function AuditLogManagement() {
           }
         }}
       >
-        {/* 列表标题 */}
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 16
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            审计日志列表
-          </Title>
-
-          <Button
-            type="text"
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={loading}
-            onClick={handleRefresh}
-          >
-            刷新
-          </Button>
-        </div>
+       
 
         {/* 数据表格 */}
 

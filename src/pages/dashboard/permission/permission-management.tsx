@@ -26,7 +26,8 @@ import {
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
-  SafetyCertificateOutlined
+  SafetyCertificateOutlined,
+  UnorderedListOutlined
 } from "@ant-design/icons";
 
 import {
@@ -174,13 +175,7 @@ export default function PermissionManagement() {
     setPageIndex(1);
   };
 
-  // ----------------------------------------------------------------------
-  // 刷新
-  // ----------------------------------------------------------------------
 
-  const handleRefresh = () => {
-    setRefreshKey((prev) => prev + 1);
-  };
 
   // ----------------------------------------------------------------------
   // 新建权限
@@ -456,25 +451,21 @@ export default function PermissionManagement() {
       {/* ================================================================ */}
 
       <Card
+        title={
+          <Space>
+            <SearchOutlined />
+            <span>权限查询</span>
+          </Space>
+        }
         variant="borderless"
-        style={{ marginBottom: 16 }}
+        style={{ marginBottom: 20 }}
         styles={{
           body: {
             padding: 20
           }
         }}
       >
-        {/* 查询标题 */}
-
-        <div style={{ marginBottom: 20 }}>
-          <Space size={8}>
-            <SearchOutlined />
-
-            <Title level={5} style={{ margin: 0 }}>
-              权限查询
-            </Title>
-          </Space>
-        </div>
+       
 
         {/* 查询表单 */}
 
@@ -534,6 +525,12 @@ export default function PermissionManagement() {
       {/* ================================================================ */}
 
       <Card
+        title={
+          <Space>
+            <UnorderedListOutlined />
+            <span>权限列表</span>
+          </Space>
+        }
         variant="borderless"
         styles={{
           body: {
@@ -541,33 +538,6 @@ export default function PermissionManagement() {
           }
         }}
       >
-        {/* 列表标题 */}
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 16
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            权限列表
-          </Title>
-
-          <Button
-            type="text"
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={loading}
-            onClick={handleRefresh}
-          >
-            刷新
-          </Button>
-        </div>
-
         {/* 权限表格 */}
 
         <Table<IPermissionItem>

@@ -20,7 +20,8 @@ import {
   EyeOutlined,
   FileTextOutlined,
   ReloadOutlined,
-  SearchOutlined
+  SearchOutlined,
+  UnorderedListOutlined
 } from "@ant-design/icons";
 
 import dayjs from "dayjs";
@@ -208,23 +209,6 @@ export default function TransactionOrderManagement() {
     setTotal(0);
   };
 
-  // ----------------------------------------------------------------------
-  // 刷新
-  // ----------------------------------------------------------------------
-
-  const handleRefresh = () => {
-    const hasConditions = Object.values(queryFilters).some(
-      (value) =>
-        value !== undefined && value !== null && String(value).trim() !== ""
-    );
-
-    if (!hasConditions) {
-      message.warning("请先填写查询条件");
-      return;
-    }
-
-    setSearchKey((prev) => prev + 1);
-  };
 
   // ----------------------------------------------------------------------
   // 分页
@@ -417,6 +401,11 @@ export default function TransactionOrderManagement() {
         }
         variant="borderless"
         style={{ marginBottom: 20 }}
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
       >
         <Space orientation="vertical" size={18} style={{ width: "100%" }}>
           {/* 第一行：基础查询条件 */}
@@ -544,6 +533,12 @@ export default function TransactionOrderManagement() {
       {/* 交易单据列表 */}
 
       <Card
+        title={
+          <Space>
+            <UnorderedListOutlined />
+            <span>交易单据列表</span>
+          </Space>
+        }
         variant="borderless"
         styles={{
           body: {
@@ -551,33 +546,6 @@ export default function TransactionOrderManagement() {
           }
         }}
       >
-        {/* 列表标题 */}
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 20
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            交易单据列表
-          </Title>
-
-          <Button
-            type="text"
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={loading}
-            onClick={handleRefresh}
-          >
-            刷新
-          </Button>
-        </div>
-
         {/* 交易单据表格 */}
 
         <Table<ITransactionOrderItem>

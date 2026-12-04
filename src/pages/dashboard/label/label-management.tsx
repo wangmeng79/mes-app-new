@@ -26,7 +26,8 @@ import {
   FileTextOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SearchOutlined
+  SearchOutlined,
+  UnorderedListOutlined
 } from "@ant-design/icons";
 
 import {
@@ -580,9 +581,7 @@ export default function LabelManagement() {
           {/* 查询条件 */}
           <Row gutter={[16, 16]}>
             <Col xs={24} sm={12} md={6}>
-              <div style={{ marginBottom: 8 }}>
-                <Text type="secondary">组织编码</Text>
-              </div>
+              <div style={{ marginBottom: 8 }}> 组织编码</div>
 
               <Input
                 allowClear
@@ -594,9 +593,7 @@ export default function LabelManagement() {
             </Col>
 
             <Col xs={24} sm={12} md={6}>
-              <div style={{ marginBottom: 8 }}>
-                <Text type="secondary">物料编码</Text>
-              </div>
+              <div style={{ marginBottom: 8 }}>物料编码</div>
 
               <Input
                 allowClear
@@ -638,6 +635,12 @@ export default function LabelManagement() {
 
       {/* 标签模板列表 */}
       <Card
+        title={
+          <Space>
+            <UnorderedListOutlined />
+            <span>标签模板列表</span>
+          </Space>
+        }
         variant="borderless"
         styles={{
           body: {
@@ -645,33 +648,6 @@ export default function LabelManagement() {
           }
         }}
       >
-        {/* 列表标题栏 */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 16
-          }}
-        >
-          <Title level={5} style={{ margin: 0 }}>
-            标签模板列表
-          </Title>
-
-          <Button
-            type="text"
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={loading}
-            disabled={!hasQueryConditions}
-            onClick={handleRefresh}
-          >
-            刷新
-          </Button>
-        </div>
-
         <Table<ILabelItem>
           rowKey="Id"
           columns={columns}

@@ -301,6 +301,11 @@ export default function WorkSheetSummary() {
           </Space>
         }
         variant="borderless"
+        styles={{
+          body: {
+            padding: 20
+          }
+        }}
       >
         <Row gutter={[16, 16]} align="bottom">
           <Col xs={24} sm={12} md={6} lg={5}>
