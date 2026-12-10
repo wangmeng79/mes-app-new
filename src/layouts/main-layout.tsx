@@ -81,19 +81,25 @@ export const NAV_CONFIG: MenuProps["items"] = [
     label: "仓储管理",
     children: [
       {
+        key: "/warehouse/transaction-orders",
+
+        label: "交易单据"
+      },
+      {
+        key: "/warehouse/location-inventory",
+
+        label: "库存查询"
+      },
+      {
         key: "/warehouse/inventory-counting",
 
         label: "库存盘点"
       },
+
       {
         key: "/warehouse/serial-numbers",
 
         label: "序列号管理"
-      },
-      {
-        key: "/warehouse/transaction-orders",
-
-        label: "交易单据"
       }
     ]
   },
@@ -104,6 +110,11 @@ export const NAV_CONFIG: MenuProps["items"] = [
     icon: <ToolOutlined />,
     label: "生产管理",
     children: [
+      {
+        key: "/production/assembly-orders",
+
+        label: "组装管理"
+      },
       {
         key: "/production/work-sheets",
 
