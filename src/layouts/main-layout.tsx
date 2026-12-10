@@ -13,21 +13,22 @@ import {
 import type { MenuProps } from "antd";
 
 import {
-  AppstoreOutlined, 
+  AppstoreOutlined,
   DatabaseOutlined,
   DownOutlined,
   HomeOutlined,
+  LockOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   SafetyCertificateOutlined,
-
   ToolOutlined,
   UserOutlined
 } from "@ant-design/icons";
 
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuthContext } from "src/auth/hooks/use-auth-context";
+import { signOut } from "src/api/auth";
 
 const { Header, Sider, Content } = Layout;
 const { Title, Text } = Typography;
@@ -295,15 +296,22 @@ export function MainLayout() {
 
   // ==================== 用户菜单 ====================
 
-  const handleUserMenuClick: MenuProps["onClick"] = ({ key }) => {
+  const handleUserMenuClick: MenuProps["onClick"] = async ({ key }) => {
     switch (key) {
       case "profile":
-        navigate("/profile");
+        navigate("/change-password");
         break;
 
       case "logout":
-        // 接入 Keycloak 后在这里执行 logout
-        console.log("退出登录");
+        try {
+          await signOut();
+        } catch (error) {
+          console.error("退出登录请求失败:", error);
+        } finally {
+          navigate("/auth/sign-in", {
+            replace: true
+          });
+        }
         break;
 
       default:
@@ -314,8 +322,9 @@ export function MainLayout() {
   const userMenuItems: MenuProps["items"] = [
     {
       key: "profile",
-      icon: <UserOutlined />,
-      label: "个人资料"
+      icon: <LockOutlined />,
+      label: "修改密码",
+      danger: false
     },
     {
       type: "divider"

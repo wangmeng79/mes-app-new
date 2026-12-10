@@ -16,6 +16,12 @@ export interface AuthUserDto {
   displayName?: string;
 }
 
+export interface ChangePasswordDto {
+  oldPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
 export interface AccountResponseDto {
   user: AuthUserDto;
 }

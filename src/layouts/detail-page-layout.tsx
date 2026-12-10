@@ -37,7 +37,7 @@ export default function DetailPageLayout({
           justifyContent: "space-between",
           flexWrap: "wrap",
           gap: 16,
-          marginBottom: 20
+          marginBottom: 24
         }}
       >
         <Space size={12} align="center">
@@ -79,7 +79,7 @@ export default function DetailPageLayout({
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >
@@ -92,7 +92,7 @@ export default function DetailPageLayout({
         style={{ marginTop: 16 }}
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >

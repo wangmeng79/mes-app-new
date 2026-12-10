@@ -499,7 +499,7 @@ export default function HomePage() {
                   display: "flex",
                   alignItems: "center",
                   gap: 14,
-                  marginBottom: 20
+                  marginBottom: 24
                 }}
               >
                 <div

@@ -570,10 +570,10 @@ export default function LabelManagement() {
           </Space>
         }
         variant="borderless"
-        style={{ marginBottom: 20 }}
+        style={{ marginBottom: 24 }}
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >
@@ -644,7 +644,7 @@ export default function LabelManagement() {
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >

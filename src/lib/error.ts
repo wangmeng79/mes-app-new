@@ -1,26 +1,53 @@
 import axios from "axios";
 
-export function getErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data;
+interface ErrorResponse {
+  ModelState?: Record<string, unknown>;
+  Message?: string;
+  message?: string;
+  error_description?: string;
+}
 
-    if (typeof data === "string") {
-      return data;
+export function getErrorMessage(
+  error: unknown,
+  fallback = "操作失败，请稍后重试"
+): string {
+  if (!axios.isAxiosError(error)) {
+    return fallback;
+  }
+
+  const data = error.response?.data;
+
+  if (typeof data === "string" && data.trim()) {
+    return data;
+  }
+
+  if (data && typeof data === "object") {
+    const response = data as ErrorResponse;
+
+    if (response.ModelState) {
+      const modelStateErrors = Object.values(response.ModelState)
+        .flatMap((value) => (Array.isArray(value) ? value : [value]))
+        .map(String)
+        .filter(Boolean);
+
+      if (modelStateErrors.length > 0) {
+        return modelStateErrors[0];
+      }
     }
 
-    if (data && typeof data === "object") {
-      const response = data as {
-        Message?: string;
-        message?: string;
-      };
+    const message =
+      response.Message ||
+      response.message ||
+      response.error_description;
 
-      return response.Message || response.message || "请求失败";
-    }
-
-    if (!error.response) {
-      return "网络连接失败，请检查服务器状态";
+    if (message) {
+      return message;
     }
   }
 
-  return "操作失败，请稍后重试";
+  if (!error.response) {
+    return "网络连接失败，请检查服务器状态";
+  }
+
+  return fallback === "操作失败，请稍后重试" ? "请求失败" : fallback;
 }

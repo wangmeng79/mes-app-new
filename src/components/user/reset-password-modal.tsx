@@ -61,7 +61,7 @@ export default function ResetPasswordModal({
       width={480}
     >
       {user && (
-        <div style={{ marginBottom: 20 }}>
+        <div style={{ marginBottom: 24 }}>
           <Text type="secondary">当前用户：</Text>
           <Text strong>{user.UserName}</Text>
           <Text type="secondary">（{user.DisplayName}）</Text>

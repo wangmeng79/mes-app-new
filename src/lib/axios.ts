@@ -11,7 +11,9 @@ const API_PREFIX = "/api";
 export const endpoints = {
   auth: {
     login: "/token",
-    me: "/api/account/me"
+    me: "/api/account/me",
+    logout: "/api/Account/Logout",
+    changePassword: "/api/Account/ChangePassword"
   },
 
   organizations: {

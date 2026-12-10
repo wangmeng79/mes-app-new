@@ -15,6 +15,7 @@ import {
 import { MainLayout } from "./layouts/main-layout";
 import { AuthGuard } from "./auth/guard/auth-guard";
 import { AuthProvider } from "./auth/context/auth-provider";
+import ChangePasswordPage from "./pages/profile/change-password";
 
 // ======================================================
 // 路由懒加载
@@ -146,6 +147,8 @@ function App() {
 
                   {/* 工作台 */}
                   <Route path="home" element={<HomePage />} />
+
+                  <Route path="/change-password" element={<ChangePasswordPage />} />
 
                   {/* ================= 基础资料 ================= */}
 

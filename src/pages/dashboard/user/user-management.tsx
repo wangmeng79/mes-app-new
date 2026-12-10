@@ -165,7 +165,6 @@ export default function UserManagement() {
     setPageIndex(1);
   };
 
-
   // ----------------------------------------------------------------------
   // 新建用户
   // ----------------------------------------------------------------------
@@ -365,7 +364,7 @@ export default function UserManagement() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: 16,
-          marginBottom: 20
+          marginBottom: 24
         }}
       >
         <Space align="center" size={12}>
@@ -417,10 +416,10 @@ export default function UserManagement() {
           </Space>
         }
         variant="borderless"
-        style={{ marginBottom: 20 }}
+        style={{ marginBottom: 24 }}
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >
@@ -428,7 +427,7 @@ export default function UserManagement() {
 
         <Row gutter={[16, 16]} align="bottom">
           <Col xs={24} sm={16} md={12} lg={8}>
-            <div style={{ marginBottom: 6 }}>
+            <div style={{ marginBottom: 8 }}>
               <Text>关键词</Text>
             </div>
 
@@ -477,7 +476,7 @@ export default function UserManagement() {
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >

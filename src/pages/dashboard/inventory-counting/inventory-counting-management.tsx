@@ -69,6 +69,7 @@ const DATE_TIME_FORMAT = "YYYY-MM-DD HH:mm:ss";
 
 interface InventoryCountingFilters {
   Id?: number;
+  OrgCode?: string;
   ItemCode?: string;
   ItemName?: string;
   Sn?: string;
@@ -93,6 +94,7 @@ interface CreateFormValues {
 
 const createEmptyFilters = (): InventoryCountingFilters => ({
   Id: undefined,
+  OrgCode: undefined,
   ItemCode: undefined,
   ItemName: undefined,
   Sn: undefined,
@@ -218,6 +220,7 @@ export default function InventoryCountingManagement() {
     const nextFilters: InventoryCountingFilters = {
       ...filters,
       Id: undefined,
+      OrgCode: filters.OrgCode?.trim() || undefined,
       ItemCode: filters.ItemCode?.trim() || undefined,
       ItemName: filters.ItemName?.trim() || undefined,
       Sn: filters.Sn?.trim() || undefined
@@ -696,15 +699,31 @@ export default function InventoryCountingManagement() {
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
-        style={{ marginBottom: 20 }}
+        style={{ marginBottom: 24 }}
       >
         <Space orientation="vertical" size={18} style={{ width: "100%" }}>
           {/* 第一行：基础查询条件 */}
 
           <Row gutter={[16, 16]}>
+            <Col xs={24} sm={12} md={6}>
+              <div style={{ marginBottom: 8 }}>组织编码</div>
+
+              <Input
+                allowClear
+                placeholder="请输入组织编码"
+                value={filters.OrgCode}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    OrgCode: event.target.value || undefined
+                  }))
+                }
+                onPressEnter={handleSearch}
+              />
+            </Col>
             <Col xs={24} sm={12} md={6}>
               <div style={{ marginBottom: 8 }}>盘点单号</div>
 
@@ -766,7 +785,11 @@ export default function InventoryCountingManagement() {
                 onPressEnter={handleSearch}
               />
             </Col>
+          </Row>
 
+          {/* 第二行：创建日期和操作按钮 */}
+
+          <Row gutter={[16, 16]} align="bottom">
             <Col xs={24} sm={12} md={6}>
               <div style={{ marginBottom: 8 }}>序列号 SN</div>
 
@@ -783,12 +806,7 @@ export default function InventoryCountingManagement() {
                 onPressEnter={handleSearch}
               />
             </Col>
-          </Row>
-
-          {/* 第二行：创建日期和操作按钮 */}
-
-          <Row gutter={[16, 16]} align="bottom">
-            <Col xs={24} md={15} lg={16}>
+            <Col xs={24} md={12} lg={12}>
               <div style={{ marginBottom: 8 }}>创建日期</div>
 
               <RangePicker
@@ -856,7 +874,7 @@ export default function InventoryCountingManagement() {
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >

@@ -175,8 +175,6 @@ export default function PermissionManagement() {
     setPageIndex(1);
   };
 
-
-
   // ----------------------------------------------------------------------
   // 新建权限
   // ----------------------------------------------------------------------
@@ -406,7 +404,7 @@ export default function PermissionManagement() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: 16,
-          marginBottom: 20
+          marginBottom: 24
         }}
       >
         <Space align="center" size={12}>
@@ -458,20 +456,18 @@ export default function PermissionManagement() {
           </Space>
         }
         variant="borderless"
-        style={{ marginBottom: 20 }}
+        style={{ marginBottom: 24 }}
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >
-       
-
         {/* 查询表单 */}
 
         <Row gutter={[16, 16]} align="bottom">
           <Col xs={24} sm={12} lg={8}>
-            <div style={{ marginBottom: 6 }}>
+            <div style={{ marginBottom: 8 }}>
               <Text>关键词</Text>
             </div>
 
@@ -486,7 +482,7 @@ export default function PermissionManagement() {
           </Col>
 
           <Col xs={24} sm={12} lg={6}>
-            <div style={{ marginBottom: 6 }}>
+            <div style={{ marginBottom: 8 }}>
               <Text>所属模块</Text>
             </div>
 
@@ -534,7 +530,7 @@ export default function PermissionManagement() {
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >

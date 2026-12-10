@@ -535,7 +535,7 @@ export default function WorkSheetManagement() {
           </Space>
         }
         variant="borderless"
-        style={{ marginBottom: 20 }}
+        style={{ marginBottom: 24 }}
       >
         <Space orientation="vertical" size={18} style={{ width: "100%" }}>
           {/* 第一行：基础查询条件 */}
@@ -614,7 +614,7 @@ export default function WorkSheetManagement() {
           </Row>
 
           {/* 第二行：统计时间和操作按钮 */}
-          <Row gutter={[16, 12]} align="bottom">
+          <Row gutter={[16, 16]} align="bottom">
             <Col xs={24} md={15} lg={16}>
               <div style={{ marginBottom: 8 }}>
                 统计时间 <Text type="danger">*</Text>
@@ -695,11 +695,10 @@ export default function WorkSheetManagement() {
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >
-      
         {/* 工时记录表格 */}
         <Table<IWorkSheetItem>
           rowKey="Id"

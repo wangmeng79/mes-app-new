@@ -33,6 +33,7 @@ export interface GetInventoryCountingsRequest {
   PageIndex: number;
   PageSize: number;
   Id?: number;
+  OrgCode?:string;
   ItemCode?: string;
   ItemName?: string;
   Sn?: string;

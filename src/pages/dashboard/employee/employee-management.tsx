@@ -561,10 +561,10 @@ export default function EmployeeManagement() {
           </Space>
         }
         variant="borderless"
-        style={{ marginBottom: 20 }}
+        style={{ marginBottom: 24 }}
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >
@@ -672,11 +672,10 @@ export default function EmployeeManagement() {
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >
-      
         {/* 员工表格 */}
 
         <Table<EmployeeDto>

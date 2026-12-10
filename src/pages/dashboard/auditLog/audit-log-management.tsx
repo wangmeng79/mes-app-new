@@ -374,7 +374,7 @@ export default function AuditLogManagement() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: 16,
-          marginBottom: 20
+          marginBottom: 24
         }}
       >
         <Space align="center" size={12}>
@@ -418,10 +418,10 @@ export default function AuditLogManagement() {
           </Space>
         }
         variant="borderless"
-        style={{ marginBottom: 20 }}
+        style={{ marginBottom: 24 }}
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >
@@ -565,12 +565,10 @@ export default function AuditLogManagement() {
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >
-       
-
         {/* 数据表格 */}
 
         <Table<IAuditLogListItem>

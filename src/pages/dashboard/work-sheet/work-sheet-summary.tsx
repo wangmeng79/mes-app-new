@@ -303,7 +303,7 @@ export default function WorkSheetSummary() {
         variant="borderless"
         styles={{
           body: {
-            padding: 20
+            padding: 24
           }
         }}
       >

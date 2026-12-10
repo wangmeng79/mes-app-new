@@ -3,6 +3,7 @@ import axios, { endpoints } from "src/lib/axios";
 
 import type {
   AccountResponseDto,
+  ChangePasswordDto,
   LoginDto,
   TokenResponseDto
 } from "src/types/auth";
@@ -35,4 +36,18 @@ export async function signIn(data: LoginDto) {
 // 获取当前用户
 export function getCurrentUser() {
   return axios.get<AccountResponseDto>(endpoints.auth.me);
+}
+
+export async function signOut() {
+  try {
+    await axios.post(endpoints.auth.logout);
+  } finally {
+    // 无论后端请求是否成功，都清除本地 Token
+    setSession(null);
+  }
+}
+
+// 修改密码
+export function changePassword(data: ChangePasswordDto) {
+  return axios.post(endpoints.auth.changePassword, data);
 }
