@@ -86,6 +86,11 @@ export const NAV_CONFIG: MenuProps["items"] = [
         label: "交易单据"
       },
       {
+        key: "/warehouse/picking-orders",
+
+        label: "拣货单"
+      },
+      {
         key: "/warehouse/location-inventory",
 
         label: "库存查询"

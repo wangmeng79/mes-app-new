@@ -16,7 +16,7 @@ import dayjs from "dayjs";
 
 import { getAuditLog } from "src/api/audit-log";
 
-import type { IAuditLogDetail } from "src/types/auditLog";
+import type { IAuditLogDetail } from "src/types/audit-log";
 
 import { getErrorMessage } from "src/lib/error";
 
@@ -85,7 +85,7 @@ export default function AuditLogDetailModal({
 
               <Descriptions.Item label="客户端 IP">
                 {detail.ClientIpAddress || "-"}
-              </Descriptions.Item>            
+              </Descriptions.Item>
 
               <Descriptions.Item label="业务模块">
                 {detail.Module || "-"}

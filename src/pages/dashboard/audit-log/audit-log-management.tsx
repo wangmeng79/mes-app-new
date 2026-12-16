@@ -32,7 +32,7 @@ import dayjs, { type Dayjs } from "dayjs";
 
 import { getAuditLogs } from "src/api/audit-log";
 
-import type { IAuditLogListItem, IAuditLogQuery } from "src/types/auditLog";
+import type { IAuditLogListItem, IAuditLogQuery } from "src/types/audit-log";
 
 import { getErrorMessage } from "src/lib/error";
 
@@ -47,7 +47,6 @@ const DEFAULT_PAGE_SIZE = 10;
 
 type AuditLogFilters = {
   UserName: string;
-  Controller: string;
   Module: string;
   Operation: string;
   HttpStatusCode?: number;
@@ -55,8 +54,7 @@ type AuditLogFilters = {
 };
 
 const INITIAL_FILTERS: AuditLogFilters = {
-  UserName: "",
-  Controller: "",
+  UserName: "", 
   Module: "",
   Operation: "",
   HttpStatusCode: undefined,
@@ -98,8 +96,7 @@ export default function AuditLogManagement() {
 
   const buildQueryParams = useCallback((): IAuditLogQuery => {
     return {
-      UserName: queryFilters.UserName.trim() || undefined,
-      Controller: queryFilters.Controller.trim() || undefined,
+      UserName: queryFilters.UserName.trim() || undefined,    
       Module: queryFilters.Module.trim() || undefined,
       Operation: queryFilters.Operation.trim() || undefined,
       HttpStatusCode: queryFilters.HttpStatusCode,
@@ -442,19 +439,7 @@ export default function AuditLogManagement() {
             />
           </Col>
 
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <div style={{ marginBottom: 6 }}>
-              <Text>控制器</Text>
-            </div>
-
-            <Input
-              allowClear
-              placeholder="请输入控制器"
-              value={filters.Controller}
-              onChange={(e) => updateFilter("Controller", e.target.value)}
-              onPressEnter={handleSearch}
-            />
-          </Col>
+         
 
           <Col xs={24} sm={12} md={8} lg={6}>
             <div style={{ marginBottom: 6 }}>

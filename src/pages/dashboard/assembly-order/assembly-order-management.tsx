@@ -84,7 +84,7 @@ export default function AssemblyOrderManagement() {
   const [selectedOrder, setSelectedOrder] = useState<AssemblyOrderDto>();
 
   // ----------------------------------------------------------------------
-  // 查询装配单
+  // 查询组装单
   // ----------------------------------------------------------------------
 
   const fetchOrders = useCallback(async () => {
@@ -94,7 +94,7 @@ export default function AssemblyOrderManagement() {
       const result = await getAssemblyOrders(queryFilters);
 
       if (!result.Success) {
-        throw new Error(result.Message || "查询装配单失败");
+        throw new Error(result.Message || "查询组装单失败");
       }
 
       setOrders(result.AssemblyOrders || []);
@@ -190,7 +190,7 @@ export default function AssemblyOrderManagement() {
 
   // ----------------------------------------------------------------------
   // 打开详情
-  // 直接传递选中的装配单对象
+  // 直接传递选中的组装单对象
   // ----------------------------------------------------------------------
 
   const handleOpenDetail = (order: AssemblyOrderDto) => {
@@ -213,7 +213,7 @@ export default function AssemblyOrderManagement() {
 
   const columns: TableColumnsType<AssemblyOrderDto> = [
     {
-      title: "装配单 ID",
+      title: "组装单 ID",
       dataIndex: "Id",
       key: "Id",
       width: 160,
@@ -292,11 +292,11 @@ export default function AssemblyOrderManagement() {
 
           <div>
             <Title level={4} style={{ margin: 0 }}>
-              装配单管理
+              组装单管理
             </Title>
 
             <Text type="secondary" style={{ fontSize: 13 }}>
-              查询和管理产品装配记录及关联物料序列号
+              查询和管理产品组装记录及关联物料序列号
             </Text>
           </div>
         </Space>
@@ -308,7 +308,7 @@ export default function AssemblyOrderManagement() {
         title={
           <Space>
             <SearchOutlined />
-            <span>装配单查询</span>
+            <span>组装单查询</span>
           </Space>
         }
         variant="borderless"
@@ -386,13 +386,13 @@ export default function AssemblyOrderManagement() {
         </Space>
       </Card>
 
-      {/* 装配单列表 */}
+      {/* 组装单列表 */}
 
       <Card
         title={
           <Space>
             <UnorderedListOutlined />
-            <span>装配单列表</span>
+            <span>组装单列表</span>
           </Space>
         }
         variant="borderless"
@@ -426,7 +426,7 @@ export default function AssemblyOrderManagement() {
               <Empty
                 description={
                   hasQueryConditions
-                    ? "暂无装配单"
+                    ? "暂无组装单"
                     : "请输入组织编码和序列号 ID 后查询"
                 }
               />
@@ -435,7 +435,7 @@ export default function AssemblyOrderManagement() {
         />
       </Card>
 
-      {/* 装配单详情弹窗 */}
+      {/* 组装单详情弹窗 */}
 
       <AssemblyOrderDetailModal
         open={detailOpen}

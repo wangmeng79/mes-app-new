@@ -4,7 +4,7 @@ import type {
   IAuditLogQuery,
   IAuditLogPageResult,
   IAuditLogDetail
-} from "src/types/auditLog";
+} from "src/types/audit-log";
 
 // ----------------------------------------------------------------------
 

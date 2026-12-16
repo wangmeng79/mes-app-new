@@ -580,8 +580,9 @@ export default function InventoryCountingManagement() {
             详情
           </Button>
 
-          {!record.ApprovedOn && (
-            <>
+          <>
+            {/* 未审批才显示审批按钮 */}
+            {!record.ApprovedOn && (
               <Popconfirm
                 title="确认审批该盘点单？"
                 description="审批后将更新相关序列号的库存状态。"
@@ -602,31 +603,31 @@ export default function InventoryCountingManagement() {
                   审批
                 </Button>
               </Popconfirm>
+            )}
 
-              <Popconfirm
-                title="确认删除该盘点单？"
-                description="删除后将无法恢复。"
-                onConfirm={() => handleDelete(record.Id)}
-                okText="删除"
-                cancelText="取消"
-                okButtonProps={{
-                  danger: true,
-                  loading: deletingId === record.Id
-                }}
+            <Popconfirm
+              title="确认删除该盘点单？"
+              description="删除后将无法恢复。"
+              onConfirm={() => handleDelete(record.Id)}
+              okText="删除"
+              cancelText="取消"
+              okButtonProps={{
+                danger: true,
+                loading: deletingId === record.Id
+              }}
+            >
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                loading={deletingId === record.Id}
+                disabled={deletingId !== null && deletingId !== record.Id}
               >
-                <Button
-                  type="link"
-                  size="small"
-                  danger
-                  icon={<DeleteOutlined />}
-                  loading={deletingId === record.Id}
-                  disabled={deletingId !== null && deletingId !== record.Id}
-                >
-                  删除
-                </Button>
-              </Popconfirm>
-            </>
-          )}
+                删除
+              </Button>
+            </Popconfirm>
+          </>
         </Space>
       )
     }

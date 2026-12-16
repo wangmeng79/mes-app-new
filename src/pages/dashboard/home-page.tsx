@@ -584,7 +584,7 @@ export default function HomePage() {
                       }}
                     >
                       <Space
-                        direction="vertical"
+                        orientation="vertical"
                         size={14}
                         style={{
                           width: "100%"

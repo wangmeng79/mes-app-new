@@ -17,6 +17,7 @@ import { AuthGuard } from "./auth/guard/auth-guard";
 import { AuthProvider } from "./auth/context/auth-provider";
 import ChangePasswordPage from "./pages/profile/change-password";
 import AssemblyOrderManagement from "./pages/dashboard/assembly-order/assembly-order-management";
+import PickingOrderManagement from "./pages/picking-order/picking-order-management";
 
 // ======================================================
 // 路由懒加载
@@ -92,7 +93,7 @@ const PermissionDetail = lazy(
 );
 
 const AuditLogManagement = lazy(
-  () => import("./pages/dashboard/auditLog/audit-log-management")
+  () => import("./pages/dashboard/audit-log/audit-log-management")
 );
 
 // ======================================================
@@ -189,6 +190,11 @@ function App() {
                     <Route
                       path="location-inventory"
                       element={<LocationInventoryManagement />}
+                    />
+
+                    <Route
+                      path="picking-orders"
+                      element={<PickingOrderManagement />}
                     />
                   </Route>
 

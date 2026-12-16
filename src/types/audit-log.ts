@@ -10,8 +10,6 @@ export interface IAuditLogListItem {
 
   Url: string;
 
-  Controller: string;
-
   Module: string;
 
   Operation: string;
@@ -40,8 +38,6 @@ export interface IAuditLogDetail {
 
   Url: string;
 
-  Controller: string;
-
   Module: string;
 
   Operation: string;
@@ -64,8 +60,6 @@ export interface IAuditLogDetail {
 /** 审计日志查询参数 */
 export interface IAuditLogQuery {
   UserName?: string;
-
-  Controller?: string;
 
   Module?: string;
 

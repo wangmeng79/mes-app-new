@@ -70,6 +70,10 @@ export const endpoints = {
   workSheets: {
     root: "/api/worksheet",
     summary: "/api/worksheet/summary"
+  },
+  pickingOrders: {
+    root: "/api/PickingOrder",
+    detail: (id: number) => `/api/PickingOrder/${id}`
   }
 };
 
