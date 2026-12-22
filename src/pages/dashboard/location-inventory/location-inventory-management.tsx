@@ -31,6 +31,7 @@ import type {
   ILocationInventoryItem,
   ILocationInventoryQuery
 } from "src/types/location-inventory";
+import LocationInventorySerialNumberModal from "./location-inventory-serial-number-modal";
 
 // ----------------------------------------------------------------------
 
@@ -77,6 +78,12 @@ export default function LocationInventoryManagement() {
 
   const [inventories, setInventories] = useState<ILocationInventoryItem[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // 序列号明细弹窗
+  const [serialModalOpen, setSerialModalOpen] = useState(false);
+
+  const [selectedInventory, setSelectedInventory] =
+    useState<ILocationInventoryItem>();
 
   // 编辑中的查询条件
   const [filters, setFilters] = useState<LocationInventoryFilters>({
@@ -248,6 +255,16 @@ export default function LocationInventoryManagement() {
     setLoading(false);
   };
 
+  const handleOpenSerialNumbers = (record: ILocationInventoryItem) => {
+    setSelectedInventory(record);
+    setSerialModalOpen(true);
+  };
+
+  const handleCloseSerialNumbers = () => {
+    setSerialModalOpen(false);
+    setSelectedInventory(undefined);
+  };
+
   // ----------------------------------------------------------------------
   // 分页
   // ----------------------------------------------------------------------
@@ -323,7 +340,16 @@ export default function LocationInventoryManagement() {
       key: "Quantity",
       width: 130,
       align: "right",
-      render: (value: number) => <Text strong>{formatQuantity(value)}</Text>
+      render: (value: number, record) => (
+        <Button
+          type="link"
+          size="small"
+          style={{ padding: 0, fontWeight: 600 }}
+          onClick={() => handleOpenSerialNumbers(record)}
+        >
+          {formatQuantity(value)}
+        </Button>
+      )
     },
 
     {
@@ -574,6 +600,13 @@ export default function LocationInventoryManagement() {
           }}
         />
       </Card>
+
+      {/* 库存序列号明细弹窗 */}
+      <LocationInventorySerialNumberModal
+        open={serialModalOpen}
+        inventory={selectedInventory}
+        onClose={handleCloseSerialNumbers}
+      />
     </div>
   );
 }
